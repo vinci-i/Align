@@ -25,12 +25,24 @@ let client: ReturnType<typeof makeClient> | undefined;
 const database = () => client ??= makeClient();
 
 function isPreview(url:URL) {
-  if (url.hash.startsWith('#access_token=') || url.hash.includes('error=') || url.searchParams.has('code') || url.searchParams.get('preview')==='off') return false;
-  return url.hash==='#preview' || url.hostname.endsWith('.lightsprint.ai') || import.meta.env.DEV;
+  if (url.hash.startsWith('#access_token=') || url.hash.includes('error=') || url.searchParams.has('code')) return false;
+  if (url.hash==='#preview' || url.searchParams.get('preview')==='demo') return true;
+  if (url.searchParams.get('preview')==='off') return false;
+  return url.hostname.endsWith('.lightsprint.ai') || import.meta.env.DEV;
 }
 
 function App() {
   const [demo,setDemo]=useState(()=>isPreview(new URL(window.location.href)));
+  useEffect(()=>{
+    const syncPreview=()=>setDemo(isPreview(new URL(window.location.href)));
+    window.addEventListener('hashchange',syncPreview);
+    window.addEventListener('popstate',syncPreview);
+    syncPreview();
+    return ()=>{
+      window.removeEventListener('hashchange',syncPreview);
+      window.removeEventListener('popstate',syncPreview);
+    };
+  },[]);
   if (!demo) return <Index />;
   return <>
     <header><small>Preview · resets on reload</small>
