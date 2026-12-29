@@ -20,7 +20,38 @@ const patterns = [
 type Distortion = typeof patterns[number];
 type DistortionType = string;
 
-const db = createClient(import.meta.env.VITE_SUPABASE_URL || 'https://ajvrlotdhduduffeaduq.supabase.co', import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_2JX_KeG19ipMQcEfBeYIUQ_n5H9KT0y');
+const makeClient = () => createClient(import.meta.env.VITE_SUPABASE_URL || 'https://ajvrlotdhduduffeaduq.supabase.co', import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_2JX_KeG19ipMQcEfBeYIUQ_n5H9KT0y');
+let client: ReturnType<typeof makeClient> | undefined;
+const database = () => client ??= makeClient();
+
+function isPreview(url:URL) {
+  if (url.hash.startsWith('#access_token=') || url.hash.includes('error=') || url.searchParams.has('code') || url.searchParams.get('preview')==='off') return false;
+  return url.hash==='#preview' || url.hostname.endsWith('.lightsprint.ai') || import.meta.env.DEV;
+}
+
+function App() {
+  const [demo,setDemo]=useState(()=>isPreview(new URL(window.location.href)));
+  if (!demo) return <Index />;
+  return <>
+    <header><small>Preview · resets on reload</small>
+      <button onClick={()=>{
+        const url=new URL(window.location.href);
+        url.hash='';
+        url.searchParams.set('preview','off');
+        window.history.replaceState(null,'',url);
+        setDemo(false);
+      }}>Exit preview</button>
+    </header>
+    <Practice uid="" demo />
+  </>;
+}
+
+function sampleEntries():Entry[] {
+  return [
+    {id:'sample-1',original:'I made a typo. The whole presentation is ruined.',pattern_name:'All-or-nothing thinking',reframe:'I can fix one slide and still feel proud of the presentation.',created_at:new Date(Date.now()-86400000).toISOString()},
+    {id:'sample-2',original:'My friend hasn’t replied. They must be upset with me.',pattern_name:'Jumping to conclusions',reframe:'I don’t know why they haven’t replied yet. I can give them time.',created_at:new Date(Date.now()-259200000).toISOString()}
+  ];
+}
 
 
 const styles = patterns.slice(0,-1);
@@ -169,7 +200,7 @@ function Login() {
     setBusy(true);
     setError(false);
     try {
-      const { error } = await db.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: new URL(import.meta.env.BASE_URL, window.location.origin).href } });
+      const { error } = await database().auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: new URL(import.meta.env.BASE_URL, window.location.origin).href } });
       if (error) throw error;
       setSent(true);
     } catch { setError(true); }
@@ -189,7 +220,7 @@ function Index() {
   const [uid, setUid] = useState<string | null>();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    const { data } = db.auth.onAuthStateChange((_, session) => {
+    const { data } = database().auth.onAuthStateChange((_, session) => {
       setUid(session?.user.id ?? null);
       setFailed(false);
     });
@@ -203,7 +234,7 @@ function Index() {
       {failed && <span role="alert">Sign out failed. Try again.</span>}
       <button onClick={async () => {
         try {
-          const { error } = await db.auth.signOut({ scope: 'local' });
+          const { error } = await database().auth.signOut({ scope: 'local' });
           if (error) setFailed(true);
         } catch { setFailed(true); }
       }}>Sign out</button>
@@ -231,7 +262,7 @@ type AppScreen =
   | 'quiz'
   | 'daily-exercise';
 
-const Practice = ({ uid }: { uid: string }) => {
+const Practice = ({ uid, demo=false }: { uid: string; demo?: boolean }) => {
   const [screen, setScreen] = useState<AppScreen>(uid?'splash':'landing');
   useEffect(()=>{window.scrollTo(0,0)},[screen]);
   const [thought, setThought] = useState('');
@@ -239,8 +270,8 @@ const Practice = ({ uid }: { uid: string }) => {
   const [selectedReframe, setSelectedReframe] = useState('');
   const [selectedPatternId, setSelectedPatternId] = useState<DistortionType | null>(null);
 
-  const [name, setName] = useState('');
-  const [entries, setEntries] = useState<Entry[]>([]);
+  const [name, setName] = useState(demo?'Vinci':'');
+  const [entries, setEntries] = useState<Entry[]>(()=>demo?sampleEntries():[]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [entryId, setEntryId] = useState(() => crypto.randomUUID());
@@ -255,7 +286,7 @@ const Practice = ({ uid }: { uid: string }) => {
   }
 
   const handleSplashContinue = () => run(async () => {
-    const { data, error } = await db.from('align_profiles').select('name,onboarded')
+    const { data, error } = await database().from('align_profiles').select('name,onboarded')
       .eq('user_id', uid).maybeSingle();
     if (error) throw error;
     setName(data?.name ?? '');
@@ -263,14 +294,14 @@ const Practice = ({ uid }: { uid: string }) => {
   });
 
   const handleNameComplete = (value: string) => run(async () => {
-    const { error } = await db.from('align_profiles').upsert({ user_id: uid, name: value.trim() });
+    const { error } = await database().from('align_profiles').upsert({ user_id: uid, name: value.trim() });
     if (error) throw error;
     setName(value.trim());
     setScreen('onboarding');
   });
 
   const handleOnboardingComplete = () => run(async () => {
-    const { error } = await db.from('align_profiles').update({ onboarded: true })
+    const { error } = await database().from('align_profiles').update({ onboarded: true })
       .eq('user_id', uid).select().single();
     if (error) throw error;
     setScreen('landing');
@@ -295,8 +326,14 @@ const Practice = ({ uid }: { uid: string }) => {
 
   const handleAnchorComplete = () => run(async () => {
     if (!distortion) throw new Error('Missing pattern');
+    if (demo) {
+      const item={id:entryId,original:thought,pattern_name:distortion.name,reframe:selectedReframe,created_at:new Date().toISOString()};
+      setEntries(previous=>[item,...previous.filter(row=>row.id!==entryId)]);
+      setScreen('completion');
+      return;
+    }
     if (!uid) { setScreen('completion'); return; }
-    const { error } = await db.from('align_thoughts').upsert({
+    const { error } = await database().from('align_thoughts').upsert({
       id: entryId, user_id: uid, original: thought, pattern_id: distortion.id,
       pattern_name: distortion.name, reframe: selectedReframe,
     }, { ignoreDuplicates: true });
@@ -317,8 +354,9 @@ const Practice = ({ uid }: { uid: string }) => {
   };
 
   const handleViewNotebook = () => run(async () => {
+    if (demo) { setScreen('notebook'); return; }
     if (!uid) return;
-    const { data, error } = await db.from('align_thoughts')
+    const { data, error } = await database().from('align_thoughts')
       .select('id,original,pattern_name,reframe,created_at')
       .eq('user_id', uid).order('created_at', { ascending: false });
     if (error) throw error;
@@ -400,7 +438,7 @@ const Practice = ({ uid }: { uid: string }) => {
         <button className="primary" onClick={handleStartThought}>Explore a thought</button>
         <button onClick={handleStartDailyExercise}>Try a short exercise</button>
         <button onClick={handleViewPatterns}>Explore thinking patterns</button>
-        {uid && <><button onClick={handleViewNotebook}>My notebook</button><button onClick={handleViewProfile}>Profile</button></>}
+        {(uid || demo) && <><button onClick={handleViewNotebook}>My notebook</button><button onClick={handleViewProfile}>Profile</button></>}
       </>}
       {screen==='capture' && <><h1>What’s on your mind?</h1><p>Write it just as it came to you.</p>
         <textarea style={{height:"35svh"}} aria-label="Your thought" placeholder="I caught myself thinking…" value={thought} onChange={e=>setThought(e.target.value)}/>
@@ -409,9 +447,9 @@ const Practice = ({ uid }: { uid: string }) => {
       {(screen==='reframe'||screen==='anchor') && distortion && <div hidden={screen==='anchor'}>
         <Draft key={entryId} pattern={distortion} value={thought} draft={selectedReframe} edit={setSelectedReframe} finish={()=>handleReframeSelect(selectedReframe.trim())}/></div>}
       {screen==='anchor' && <><h1>Take a breath.</h1><p>Notice how this version feels.</p><blockquote>{selectedReframe}</blockquote>
-        <button className="primary" onClick={handleAnchorComplete}>{uid?'Save to my notebook':'Finish practice'}</button>
+        <button className="primary" onClick={handleAnchorComplete}>{uid||demo?'Save to my notebook':'Finish practice'}</button>
         <button onClick={()=>setScreen('reframe')}>Edit</button></>}
-      {screen==='completion' && <><h1>{uid?'Reflection saved.':'Practice complete.'}</h1><button onClick={handleNewThought}>Explore another thought</button></>}
+      {screen==='completion' && <><h1>{uid||demo?'Reflection saved.':'Practice complete.'}</h1><button onClick={handleNewThought}>Explore another thought</button></>}
       {screen === 'notebook' && (
         <section className="mx-auto max-w-lg p-6 space-y-5">
           <button onClick={() => setScreen('landing')}>Back</button>
@@ -430,6 +468,7 @@ const Practice = ({ uid }: { uid: string }) => {
         <section className="mx-auto max-w-lg p-6 space-y-5">
           <button onClick={() => setScreen('landing')}>Back</button>
           <h1 className="text-2xl">{name}</h1>
+          {demo && <p>Sample profile · {entries.length} reflections. Changes stay in this preview until you reload or exit.</p>}
           <button onClick={handleViewNotebook}>My notebook</button>
         </section>
       )}
@@ -442,4 +481,4 @@ const Practice = ({ uid }: { uid: string }) => {
     </main>
   );
 };
-createRoot(document.getElementById('root')!).render(<><nav><span>Align</span></nav><Index /></>);
+createRoot(document.getElementById('root')!).render(<><nav><span>Align</span></nav><App /></>);
