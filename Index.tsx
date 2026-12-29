@@ -282,7 +282,7 @@ const Practice = ({ uid, demo=false }: { uid: string; demo?: boolean }) => {
   const [selectedReframe, setSelectedReframe] = useState('');
   const [selectedPatternId, setSelectedPatternId] = useState<DistortionType | null>(null);
 
-  const [name, setName] = useState(demo?'Vinci':'');
+  const [name, setName] = useState(demo?'Alex':'');
   const [entries, setEntries] = useState<Entry[]>(()=>demo?sampleEntries():[]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -433,6 +433,11 @@ const Practice = ({ uid, demo=false }: { uid: string; demo?: boolean }) => {
         main:has(.choices) h1{margin:6px 0}
         main:has(.choices) button{margin-block:4px}
         summary{cursor:pointer}
+        .thought-pair{margin:14px 0 0;line-height:1.45}
+        .thought-pair dt{font-size:14px;font-weight:650;color:#545d59}
+        .thought-pair dd{margin:4px 0 0;white-space:pre-wrap}
+        .thought-pair .balanced{background:#e9f1e6;border-radius:12px;padding:12px 14px;margin:14px -6px -6px}
+        .thought-pair .balanced dt{color:#285744}
       `}</style>
       {['capture','distortion','reframe'].includes(screen)&&<><header><strong style={{font:'26px Georgia'}}>Align</strong><small>{['capture','distortion','reframe'].indexOf(screen)+1} / 3</small></header><div className="steps" aria-hidden="true">{['capture','distortion','reframe'].map((s,i,list)=><span key={s} className={i<=list.indexOf(screen)?'filled':''}/>)}</div></>}
       {error && <p role="alert">Couldn’t sync your data. Please try again.</p>}
@@ -469,8 +474,10 @@ const Practice = ({ uid, demo=false }: { uid: string; demo?: boolean }) => {
           {!entries.length && <p>Your reflections will appear here.</p>}
           {entries.map(item => <article className="border-b py-4 break-words" key={item.id}>
             <small>{new Date(item.created_at).toLocaleDateString()} · {item.pattern_name}</small>
-            <p>{item.original}</p>
-            <p className="mt-3 font-medium">{item.reframe}</p>
+            <dl className="thought-pair">
+              <div><dt>Original thought</dt><dd>{item.original}</dd></div>
+              <div className="balanced"><dt>More balanced thought</dt><dd>{item.reframe}</dd></div>
+            </dl>
           </article>)}
           <button onClick={handleNewThought}>New thought</button>
         </section>
