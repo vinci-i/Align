@@ -6,18 +6,17 @@ import './style.css';
 
 const patterns = [
  ['All-or-nothing thinking','If it isn’t perfect, it’s a failure.','What lies between those extremes?'],
- ['Mind reading','They think I’m unprepared.','What have they actually said?'],
- ['Predicting the future','Tomorrow will go badly.','What other outcomes are possible?'],
- ['Catastrophising','One mistake will ruin everything.','What is the most likely outcome?'],
+ ['Jumping to conclusions','They think I’m unprepared.','What have they actually said?'],
+ ['Magnifying or minimising','One mistake will ruin everything.','What is the most likely outcome?'],
  ['Mental filter','The only thing I remember is the criticism.','What else happened?'],
  ['Discounting positives','That compliment doesn’t count.','What would count if a friend did it?'],
  ['Overgeneralising','I missed once. I always mess up.','When was this different?'],
  ['Emotional reasoning','I feel guilty, so I must be at fault.','What evidence is there beyond the feeling?'],
- ['Should statements','I should know all the answers.','What would be a reasonable expectation?'],
+ ['Shoulds and musts','I should know all the answers.','What would be a reasonable expectation?'],
  ['Labelling','I made a mistake. I’m a failure.','How could I describe the action without judging myself?'],
  ['Personalisation','It’s all my fault.','What other factors contributed?'],
  ['No clear pattern','This might be a genuine concern.','What is one useful next step?']
-].map(([name,example,prompt],i)=>({id:'p'+i,name,example,prompt}));
+].map(([name,example,prompt],i)=>({id:i===1?'jump':i===2?'scale':'p'+(i>2?i+1:i),name,example,prompt}));
 type Distortion = typeof patterns[number];
 type DistortionType = string;
 
@@ -27,8 +26,7 @@ const db = createClient(import.meta.env.VITE_SUPABASE_URL || 'https://ajvrlotdhd
 const styles = patterns.slice(0,-1);
 const clues = [
  /perfect|either|nothing|complete failure/i,
- /(?:they|he|she|everyone)\s+(?:must |probably )?(?:thinks?|believes?|hates?|dislikes?|must be upset)/i,
- /will (?:fail|go badly|never|mess up)|won['’]t work/i,
+ /(?:they|he|she|everyone)\s+(?:must |probably )?(?:thinks?|believes?|hates?|dislikes?|must be upset)|will (?:fail|go badly|never|mess up)|won['’]t work/i,
  /ruin everything|disaster|catastrophe|end of the world/i,
  /only (?:thing|remember|see|notice)/i,
  /doesn['’]t count|just luck|just being nice/i,
@@ -40,9 +38,8 @@ const clues = [
 ];
 const reasons = [
  'There may be room between success and failure.',
- 'This sounds like a guess about what someone else thinks. What did they actually say?',
- 'A possible outcome may be feeling certain before it happens.',
- 'The worst outcome might be getting more attention than other possibilities.',
+ 'You might be filling in what someone thinks or what will happen. What do you know for sure?',
+ 'One detail might feel much larger or smaller than it deserves. What would put it in perspective?',
  'One detail may be taking up the whole picture.',
  'Something positive might be getting dismissed.',
  'A conclusion might reach beyond the evidence from this one experience.',
@@ -70,7 +67,21 @@ async function localChoice(task:string, fallback:number[], limit:number) {
   return fallback;
 }
 
+const icons=['◐','💭','🔎','🔍','🙈','🔁','❤️','📏','🏷️','🎯'];
+const guidance=[
+ 'What might be somewhere in between those two extremes?',
+ 'What’s one other way this could play out?',
+ 'How big might this feel a week from now?',
+ 'If you look at the whole picture, what else do you notice?',
+ 'What could you give yourself a little more credit for?',
+ 'Does this one moment tell the whole story? When was it different?',
+ 'Your feelings matter. What else do you know about what happened?',
+ 'How does it feel to swap “I should” for “I can choose to”?',
+ 'What did you do? Try describing that without judging who you are.',
+ 'What was outside your control, even if you wish it had gone differently?'
+];
 function Identify({value,done}:{value:string,done:(p:Distortion)=>void}) {
+  const sheet=React.useRef<HTMLDialogElement>(null);
   const [chosen,choose] = useState<number[]>([]);
   const [ideas,setIdeas] = useState<number[]|null>(null);
   const [why,explain] = useState(false);
@@ -83,6 +94,7 @@ function Identify({value,done}:{value:string,done:(p:Distortion)=>void}) {
       clues.flatMap((r,j)=>r.test(value)?[j]:[]),styles.length);
     setIdeas(matches.filter(j=>!chosen.includes(j)).slice(0,2));
     wait(false);
+    sheet.current?.showModal();
   }
   function next(accept:boolean){
     if(i===undefined)return;
@@ -91,16 +103,14 @@ function Identify({value,done}:{value:string,done:(p:Distortion)=>void}) {
   }
   const names=chosen.map(j=>styles[j].name);
   return <>
-    <blockquote>{value}</blockquote>
-    <h1>{ideas===null?'What do you notice?':'Another way to look at it'}</h1>
-    {ideas===null && <>
-      <p>Choose as many thinking styles as fit. It’s okay to be unsure.</p>
-      <fieldset disabled={busy}>{styles.map((p,j)=>
+    <h1>What feels familiar?</h1>
+    <details open={value===patterns[1].example}><summary>Choose any that fit · View thought</summary><blockquote>{value}</blockquote></details>
+    <fieldset className="choices" disabled={busy}>{[0,5,3,4,1,2,6,7,8,9].map(j=>{const p=styles[j];return (
         <button key={p.id} aria-pressed={chosen.includes(j)} style={{textAlign:'left',background:chosen.includes(j)?'#dcebdd':undefined}}
           onClick={()=>choose(chosen.includes(j)?chosen.filter(k=>k!==j):[...chosen,j])}>
-          {chosen.includes(j)?'✓ ':''}{p.name}</button>)}</fieldset>
+          <span aria-hidden="true">{icons[j]}</span> {p.name}<span style={{float:'right'}}>{chosen.includes(j)?'✓':'□'}</span></button>)})}</fieldset>
       <button className="primary" disabled={busy} onClick={compare}>{busy?'Looking for possibilities…':chosen.length?'Explore my choices':'I’m unsure. Show possibilities'}</button>
-    </>}
+    <dialog ref={sheet} aria-label="Explore my choices" onCancel={()=>setIdeas(null)}>
     {ideas!==null && <section aria-live="polite">
       <p>{names.length?'Your choices · '+names.join(' · '):'No styles selected.'}</p>
       {added.length>0 && <p>You’ve added {added.join(' and ')}. Different patterns can overlap.</p>}
@@ -111,36 +121,40 @@ function Identify({value,done}:{value:string,done:(p:Distortion)=>void}) {
         {!why && <button onClick={()=>explain(true)}>No, tell me why</button>}
         <button onClick={()=>next(false)}>That doesn’t fit</button>
       </> : <p>{chosen.length?'Keep the styles that make sense to you.':'You can reflect without choosing a label.'}</p>}
-      <button className="link" onClick={()=>{setIdeas(null);explain(false);setAdded([])}}>Edit choices</button>
+      <button className="link" onClick={()=>{sheet.current?.close();setIdeas(null);explain(false);setAdded([])}}>Edit choices</button>
     </section>}
-    <button disabled={busy} onClick={()=>done(chosen.length?{...styles[chosen[0]],id:chosen.map(j=>styles[j].id).join(','),name:names.join(' · ')}:patterns[patterns.length-1])}>
-      {chosen.length?'Continue with my choices':'Continue without a label'}</button>
+    <button className="primary" onClick={complete}>{chosen.length?'Continue with my choices':'Continue without a label'}</button>
+    </dialog>
+    <button className="link" disabled={busy} onClick={()=>complete()}>Continue without suggestions</button>
   </>;
+  function complete(){done(chosen.length?{...styles[chosen[0]],id:chosen.map(j=>styles[j].id).join(','),name:names.join(' · ')}:patterns[patterns.length-1])}
 }
 
 function Draft({value,draft,edit,finish,pattern}:{value:string,draft:string,edit:(v:string)=>void,finish:()=>void,pattern:Distortion}){
   const [hints,setHints]=useState<{text:string,attempt:string}[]>([]);
   const [busy,wait]=useState(false);
   const attempt=draft.trim();
-  const ready=!!attempt && attempt!==value.trim() && !hints.some(h=>h.attempt===attempt);
+  const ready=!hints.length || (!!attempt && attempt!==value.trim() && !hints.some(h=>h.attempt===attempt));
   async function hint(){
     if(busy||!ready||hints.length>=2)return;
     wait(true);
-    const options=hints.length===0?
+    const options=!attempt?['Try starting with “What I know for sure is…”','Try finishing “One thing I might be overlooking is…”']:hints.length===0?
       [...pattern.id.split(',').map(id=>patterns.find(p=>p.id===id)?.prompt || pattern.prompt),'What fact could you add to make this more balanced?']:
       ['What would you say to a friend in this situation?','Which words could you soften while keeping the meaning true?','What small change would make this feel more believable?'];
     const [index=0]=await localChoice('Pick one useful coaching question for the draft. '+JSON.stringify({options,thought:value,draft:attempt,previous:hints.map(h=>h.text)}),[0],options.length);
     setHints([...hints,{text:options[index],attempt}]);wait(false);
   }
   return <>
-    <h1>How would you put it in your own words?</h1><blockquote>{value}</blockquote>
-    <p>Try a fairer way of describing what happened. A rough first sentence is enough.</p>
+    <h1>What else was true?</h1><blockquote>{value}</blockquote>
+    <p>Take your time. A few words are enough.</p>
+    <p>{pattern.id.includes('p6') && pattern.id.includes('p9')?'Think back over your day. What’s one thing you could give yourself credit for?':guidance[styles.findIndex(p=>p.id===pattern.id.split(',')[0])] || 'What would feel fair and true to you?'}</p>
+    <strong>How might you say it now?</strong>
     <section aria-live="polite">{hints.map((h,j)=><article key={j}><small>Hint {j+1} of 2</small><p>{h.text}</p></article>)}</section>
     <textarea aria-label="Another perspective" placeholder="A fairer way to put it might be…" value={draft} onChange={e=>edit(e.target.value)}/>
     <button className="primary" disabled={!attempt||busy} onClick={finish}>Review my words</button>
     {hints.length<2 ? <>
-      <button disabled={!ready||busy} onClick={hint}>{busy?'Thinking…':hints.length?'One more hint':'Give me a hint'}</button>
-      {!ready && <small>{hints.length?'Try revising your sentence before the next hint.':'Try your own wording first. Two optional hints are available.'}</small>}
+      <button disabled={!ready||busy} onClick={hint}>{busy?'Thinking…':hints.length?'One more hint':attempt?'Give me a hint':'I’m stuck. Help me get started'}</button>
+      {!ready && <small>{hints.length?'Try a few words of your own before the next hint.':'Two optional hints are available.'}</small>}
     </>:<p>Both hints are here to revisit. Keep editing until it sounds like you.</p>}
   </>;
 }
@@ -346,6 +360,17 @@ const Practice = ({ uid }: { uid: string }) => {
 
   return (
     <main className="min-h-screen">
+      <style>{`
+        dialog{position:fixed;inset:auto 0 0;margin:0 auto;max-height:85svh;width:min(100%,540px);border:0;border-radius:24px 24px 0 0;background:#faf8f2;color:inherit;padding:22px}
+        dialog::backdrop{background:#18312866}
+        .choices button{margin:4px 0;padding:5px 10px;min-height:clamp(36px,5svh,46px);font-size:clamp(14px,4vw,17px);border-radius:10px}
+        .choices button[aria-pressed=true]{border-color:#285744}
+        #root:has(.choices){padding:6px 16px}
+        main:has(.choices) h1{margin:6px 0}
+        main:has(.choices) button{margin-block:4px}
+        summary{cursor:pointer}
+      `}</style>
+      {['capture','distortion','reframe'].includes(screen)&&<header><strong style={{font:'26px Georgia'}}>Align</strong><small>{['capture','distortion','reframe'].indexOf(screen)+1} / 3</small></header>}
       {error && <p role="alert">Couldn’t sync your data. Please try again.</p>}
       {busy && <p role="status">Syncing…</p>}
       <fieldset disabled={busy}>
@@ -363,11 +388,11 @@ const Practice = ({ uid }: { uid: string }) => {
         <button onClick={handleViewPatterns}>Explore thinking patterns</button>
         {uid && <><button onClick={handleViewNotebook}>My notebook</button><button onClick={handleViewProfile}>Profile</button></>}
       </>}
-      {screen==='capture' && <><small>01 / Notice</small><h1>What did you tell yourself?</h1>
-        <textarea aria-label="Your thought" placeholder="I caught myself thinking…" value={thought} onChange={e=>setThought(e.target.value)}/>
-        <button disabled={!thought.trim()} onClick={()=>handleThoughtSubmit(thought.trim())}>Look closer</button></>}
-      {screen==='distortion' && <><small>02 / Consider</small><Identify value={thought} done={p=>{setDistortion(p);setScreen('reframe')}}/></>}
-      {(screen==='reframe'||screen==='anchor') && distortion && <div hidden={screen==='anchor'}><small>03 / Reframe</small>
+      {screen==='capture' && <><h1>What’s on your mind?</h1><p>Write it just as it came to you.</p>
+        <textarea style={{height:"35svh"}} aria-label="Your thought" placeholder="I caught myself thinking…" value={thought} onChange={e=>setThought(e.target.value)}/>
+        <button className="primary" disabled={!thought.trim()} onClick={()=>handleThoughtSubmit(thought.trim())}>Continue</button></>}
+      {screen==='distortion' && <><Identify value={thought} done={p=>{setDistortion(p);setScreen('reframe')}}/></>}
+      {(screen==='reframe'||screen==='anchor') && distortion && <div hidden={screen==='anchor'}>
         <Draft key={entryId} pattern={distortion} value={thought} draft={selectedReframe} edit={setSelectedReframe} finish={()=>handleReframeSelect(selectedReframe.trim())}/></div>}
       {screen==='anchor' && <><h1>Take a breath.</h1><p>Notice how this version feels.</p><blockquote>{selectedReframe}</blockquote>
         <button className="primary" onClick={handleAnchorComplete}>{uid?'Save to my notebook':'Finish practice'}</button>
