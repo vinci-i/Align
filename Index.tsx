@@ -169,7 +169,7 @@ function Login() {
     setBusy(true);
     setError(false);
     try {
-      const { error } = await db.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: window.location.origin } });
+      const { error } = await db.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: new URL(import.meta.env.BASE_URL, window.location.origin).href } });
       if (error) throw error;
       setSent(true);
     } catch { setError(true); }
