@@ -356,12 +356,15 @@ figcaption { font-size:.9375rem; color:var(--color-text-secondary) }
 .login .drawing,[data-screen=onboarding] .drawing { margin-top:6svh }
 .login p { margin:16px auto 24px; max-width:34ch }
 .opening { clear:both; text-align:center }
-.identity { display:flex; align-items:center; gap:24px; margin-bottom:32px }
+.identity {
+  display:flex; align-items:center; justify-content:center;
+  gap:clamp(16px,5vw,24px); margin-bottom:32px;
+}
 .companion {
   display:block; aspect-ratio:1; width:100%; border-radius:50%;
   background-repeat:no-repeat; background-color:var(--color-blush);
 }
-.identity .companion { width:88px }
+.identity .companion { width:clamp(112px,30vw,144px) }
 .avatarEditor { position:relative; flex:none }
 .editAvatar {
   position:absolute; right:-9px; bottom:-6px; width:44px; min-height:44px;
