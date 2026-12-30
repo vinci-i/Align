@@ -98,3 +98,12 @@ footer svg,.miniAvatar{width:23px;height:23px;display:block}
 footer button[aria-current=page]{background:#214e40;color:#fffaf0}
 footer button[aria-current=page] svg{stroke:#f2ce9e}
 footer button:focus-visible{outline:2px solid #ac5c39;outline-offset:1px}
+.companion{display:block;aspect-ratio:1;width:100%;border-radius:50%;background-repeat:no-repeat;background-color:#eee8db}
+.identity{display:flex;align-items:center;gap:18px}
+.identity .companion{width:80px;flex-shrink:0}
+footer .companion{width:25px;height:25px;box-shadow:0 0 0 1px #ece6d9}
+.avatars{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(7px,2.6vw,18px);margin:22px 0 6px}
+.avatars button{padding:0;border:0;border-radius:50%;background:transparent}
+.avatars button[aria-pressed=true]{box-shadow:0 0 0 3px #fffdf9,0 0 0 6px #6d9174;background:transparent}
+.avatars button[aria-pressed=true]:after{top:auto;right:0;bottom:0;width:19px;height:19px;border-radius:50%;background:#285744;color:white;font:13px/19px system-ui}
+.avatars button:focus-visible{outline:2px solid #ab6139;outline-offset:5px}
