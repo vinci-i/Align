@@ -374,6 +374,7 @@ type AppScreen =
 
 const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>void;uid: string; demo?: boolean }) => {
   const [legacy,setLegacy]=useState(false);
+  const avatarPicker=React.useRef<HTMLDialogElement>(null);
   const [avatar,setAvatar]=useState(avatars[0]);
   const [sample,setSample]=useState('active');
   const [screen, setScreen] = useState<AppScreen>(uid?'splash':'landing');
@@ -691,13 +692,25 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
 
       </>}
       {screen==='profile'&&<>
-        <h1 className="identity"><Companion name={avatar}/> {name||'Me'}</h1>
-        <article><strong>Choose your companion</strong>
+        <div className="identity"><Companion name={avatar}/>
+          <div><h1 style={{margin:0}}>{name||'Me'}</h1>
+            <button className="link" style={{margin:0,paddingLeft:0,textDecoration:'underline'}} aria-haspopup="dialog"
+              onClick={()=>{setError(false);avatarPicker.current?.showModal()}}>Edit avatar</button>
+          </div>
+        </div>
+        <dialog ref={avatarPicker} aria-labelledby="avatar-title" onCancel={e=>{if(busy)e.preventDefault()}}
+          onClose={()=>setError(false)} style={{maxWidth:420,overscrollBehavior:'contain',paddingTop:0}}>
+          <header style={{position:'sticky',top:0,zIndex:1,background:'#faf8f2',paddingBlock:12}}>
+            <h2 id="avatar-title" style={{fontSize:25,margin:0}}>Choose your avatar</h2>
+            <button disabled={busy} onClick={()=>avatarPicker.current?.close()}>Cancel</button>
+          </header>
+          {error&&<p role="alert">Couldn’t save your avatar. Try again.</p>}
+          {busy&&<small role="status">Saving…</small>}
           <div className="avatars">{avatars.map(a=><button key={a} aria-label={a} title={a} aria-pressed={a===avatar} onClick={()=>run(async()=>{
             if(uid){const {error}=await database().auth.updateUser({data:{align_avatar:a}});if(error)throw error}
-            setAvatar(a)
+            setAvatar(a);avatarPicker.current?.close()
           })}><Companion name={a}/></button>)}</div>
-        </article>
+        </dialog>
         <article><small>Account</small>
           <p>{email||(demo?'alex@example.com · Demo':'Guest')}</p>
           <form onSubmit={e=>{e.preventDefault();const value=String(new FormData(e.currentTarget).get('name')).trim();
