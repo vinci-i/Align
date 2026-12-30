@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 460 248">
+  <defs>
+    <filter id="paper" x="-6%" y="-6%" width="112%" height="112%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".08" numOctaves="3" result="wave"/>
+      <feDisplacementMap in="SourceGraphic" in2="wave" scale="3" xChannelSelector="R" yChannelSelector="G" result="ink"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".64" numOctaves="3"/>
+      <feColorMatrix values="0 0 0 0 .31 0 0 0 0 .08 0 0 0 0 .15 .63 0 0 0 -.24"/>
+      <feComposite in2="ink" operator="in"/>
+      <feMerge><feMergeNode in="ink"/><feMergeNode/></feMerge>
+    </filter>
+    <linearGradient id="light" x2=".7" y2="1">
+      <stop stop-color="#fffef0" stop-opacity=".5"/>
+      <stop offset=".56" stop-color="#ffebdd" stop-opacity=".06"/>
+      <stop offset="1" stop-color="#993948" stop-opacity=".33"/>
+    </linearGradient>
+    <g id="chair">
+      <!-- Tapered feet, inner arm and softly piped back -->
+      <path fill="#895340" d="M49 189l14 2-8 33-6-1zM152 187l15-3 1 35-6 1zM84 181h10l-6 27-5-1z"/>
+      <path fill="currentColor" d="M108 98q16 18 39 8c22-10 31 3 30 18l-3 44-52 5z"/>
+      <path fill="url(#light)" d="M110 98q16 18 37 8c22-10 31 3 30 18l-3 44-52 5z"/>
+      <path fill="currentColor" d="M33 171C28 124 8 80 22 56c9-16 27-20 54-20 31 0 47 7 51 27 6 30 9 55 22 86L75 184Z"/>
+      <path fill="url(#light)" d="M33 171C28 124 8 80 22 56c9-16 27-20 54-20 31 0 47 7 51 27 6 30 9 55 22 86L75 184Z"/>
+      <path stroke-width="1.25" d="M56 121C51 89 38 57 58 47 73 39 113 39 122 53M126 68l4 27M23 85l6 27m-1-13 6 16m13-52q-2 9 1 18"/>
+      <path fill="#fff5dc" stroke="none" opacity=".45" d="M25 72Q21 41 69 41 37 46 25 72M56 68Q55 44 99 46 63 49 56 68"/>
+      <path fill="currentColor" d="M119 134c10-1 25 2 37-9q1-17 13-18 14-1 14 15l-1 47q-1 17-15 23c-28 10-84 15-120 5q-13-3-12-16l2-36z"/>
+      <path fill="url(#light)" d="M119 134c10-1 25 2 37-9q1-17 13-18 14-1 14 15l-1 47q-1 17-15 23c-28 10-84 15-120 5q-13-3-12-16l2-36z"/>
+      <path fill="currentColor" d="M64 146q6-13 43-13c27-1 67-5 69 13 1 12-3 19-11 21q-42 11-85 4z"/>
+      <path fill="url(#light)" d="M64 146q6-13 43-13c27-1 67-5 69 13 1 12-3 19-11 21q-42 11-85 4z"/>
+      <path stroke-width="1.3" d="M100 151q48 2 73-6m-64 30q39-1 54-5m-55 26 44-6m13-11 8-8m-8 13 12-12m-10 14 9-8m-6 6 4-3M161 125q-1-14 10-14"/>
+    </g>
+    <g id="arm">
+      <path fill="currentColor" d="M32 189q-4-5-5-17l-5-42q-1-20 17-20c17 0 24 18 43 19 20 1 29 6 28 23l-2 35q-2 16-17 15c-25 1-55-3-59-13Z"/>
+      <path fill="url(#light)" d="M32 189q-4-5-5-17l-5-42q-1-20 17-20c17 0 24 18 43 19 20 1 29 6 28 23l-2 35q-2 16-17 15c-25 1-55-3-59-13Z"/>
+      <path stroke-width="1.3" d="M81 201q-6-3-6-13l-2-37q-1-22 18-21m-12 57-2-37q-1-14 12-16m-62-12q5-15 24-4M32 160l2 17m2-14 2 19m2-11 2 13m2-9 2 10m2-6 2 7m41 10q10 0 12-9"/>
+      <path fill="#fff2df" opacity=".48" stroke="none" d="M83 159q-2-27 20-19-17-1-20 19M27 134q1-24 22-13-14-3-22 13"/>
+    </g>
+  </defs>
+  <g fill="none" stroke="#522c39" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" filter="url(#paper)">
+    <path fill="#e5b9a3" opacity=".46" stroke="none" d="M15 218q59-15 180-10 63-12 203-1 83 8 25 17-58 9-168 4-85 13-218-2z"/>
+    <path stroke-width="1.3" d="M11 217l47-1m4 8 35 1m32-5 49-1m13-8 50 1m27 9 54-1m45 5 40-1m-2-6 41-1"/>
+    <use xlink:href="#chair" color="#eead8e"/>
+    <path fill="#ffeed2" d="M51 79C64 89 94 91 105 84q5-1 4 5c-3 9 9 38 15 48-3 5-39 11-56 3Q51 124 51 79Z"/>
+    <path stroke="#ba644e" stroke-width="3" d="M58 89l8 34m2-31 12 37M79 94q4 23 12 42m0-43 12 44m-2-46q3 24 13 42"/>
+    <path stroke-width="1.3" d="M55 86q13 8 38 4m16 36 11 10m-13-5 6 5"/>
+    <use xlink:href="#arm" color="#f0ae90"/>
+    <g transform="translate(459 3) scale(-1 1)">
+      <use xlink:href="#chair" color="#df9396"/>
+      <path fill="#fff0de" d="M54 87q23 3 50-10l3 1c-2 16 6 39 16 53q-15 11-49 12z"/>
+      <path stroke="#975468" stroke-width="2.1" d="M88 133q4-18-12-37m14 28q-1-13 12-27m-12 31-15-13"/>
+      <path fill="#a05466" stroke="none" d="M81 104q-12 0-10-12 9 1 10 12M86 114q-13 1-15-9 10-1 15 9M83 107q-3-10 4-15 6 10-4 15M96 105q-5-10 5-14 3 8-5 14M93 112q6-11 14-8-2 9-14 8M87 125q-9 2-14-10 11 2 14 10M92 124q4-13 16-9-7 10-16 9"/>
+      <path stroke-width="1.3" d="M102 82Q90 92 64 91m46 31 8 8m-10-4 6 5"/>
+      <use xlink:href="#arm" color="#e99fa1"/>
+    </g>
+    <!-- A turned table, a book, a small stoneware vase -->
+    <path fill="#a46a4e" d="M204 147l8 1-9 65-5-1zm44 2 8-3 6 66-5 1zm-21-1 6 1-2 53h-5z"/>
+    <path fill="#c5895d" d="M188 137c4-11 78-12 84-1v9c-5 11-76 12-84 1z"/>
+    <path fill="#f5cb99" d="M188 137c1-11 81-12 84-1-2 10-81 12-84 1Z"/>
+    <path stroke-width="1" d="M194 146q13 3 23 3m26-2 22-3"/>
+    <path fill="#fff4d7" d="M238 134l15-4 12 4-1 5-14 2-12-2z"/>
+    <path fill="#9b6654" stroke-width="1.3" d="M237 134l13 3 16-3-10-4-17 1z"/>
+    <path stroke-width="1.8" d="M225 111q-3-39-25-51m26 50q-1-43 15-64m-13 59q2-27 29-38m-35 40q-5-26-27-27"/>
+    <g fill="#819174" stroke-width="1.4">
+      <path d="M211 73q-16 0-18-18 14 0 18 18M217 83q-10-13 0-24 7 13 0 24M234 57q-6-15 11-25 3 16-11 25M230 69q3-16 19-17-3 14-19 17M242 76q9-16 24-12-6 14-24 12M235 85q17-10 25 0-13 6-25 0M211 87q-15 3-24-9 16-4 24 9"/>
+    </g>
+    <path fill="#ffeed6" d="M215 102q10 2 18-1l-1 10q15 11 1 24-10 4-19 0-11-13 3-24z"/>
+    <path fill="#996a65" d="M216 102q9-5 17-1-7 4-17 1Z"/>
+    <path stroke-width="1.5" stroke="#ac6f5a" d="M213 118q9 5 23 0m-24 5q11 4 25 0m-4 6 3-1"/>
+  </g>
+</svg>

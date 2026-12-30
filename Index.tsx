@@ -1,10 +1,27 @@
 import { patterns, lessons, exercises } from './shared/activities.mjs';
+import { Artwork, Heading } from './Artwork';
 import portraits from './companions';
 import React, { useState, useEffect } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
 import { createRoot } from 'react-dom/client';
+import {
+  House, NotebookPen, Layers, BookOpen, Pencil, X, ChevronRight, LogOut,
+  Blend, MessagesSquare, Scale, Funnel, EyeClosed, Repeat2, Heart, Ruler, Tag, Target
+} from 'lucide-react';
+import '@fontsource-variable/lora';
+import '@fontsource-variable/lora/wght-italic.css';
+import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/caveat';
 import './style.css';
+
+function Wordmark() {
+  return <span className="wordmark">
+    <svg viewBox="0 0 40 34" aria-hidden="true">
+      <path d="M21 25C17 34 1 30 3 18C5 5 22 2 26 12C30 22 15 32 14 21C13 11 27 1 34 7C42 14 33 29 21 28"/>
+    </svg>Align
+  </span>
+}
 
 type Distortion = typeof patterns[number];
 type DistortionType = string;
@@ -34,14 +51,14 @@ function App() {
   },[]);
   if (!demo) return <Index />;
   return <>
-    <header><small>Preview · resets on reload</small>
+    <header className="session"><small>Preview · resets on reload</small>
       <button onClick={()=>{
         const url=new URL(window.location.href);
         url.hash='';
         url.searchParams.set('preview','off');
         window.history.replaceState(null,'',url);
         setDemo(false);
-      }}>Exit preview</button>
+      }}><LogOut aria-hidden="true" size={15}/>Exit preview</button>
     </header>
     <Practice uid="" demo />
   </>;
@@ -80,8 +97,8 @@ function Lesson({i,back}:{i:number;back:()=>void}){
  return <>
    <small>Learn · {i+1} of 10</small><h1>{styles[i].name}</h1>
    <figure><svg viewBox="0 0 240 110" role="img" aria-label={caption}>
-     <circle cx="120" cy="55" r="50" fill="#eed8bd"/>
-     <path d={path} stroke="#285744" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round" fill="none"/>
+     <circle cx="120" cy="55" r="50" fill="var(--color-peach)"/>
+     <path d={path} stroke="var(--color-forest)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" fill="none"/>
    </svg><figcaption>{caption}</figcaption></figure>
    <strong>{cue}</strong><p>{body}</p>
    <article className="sheet"><small>How it can sound</small><p>{styles[i].example}</p><p>{example}</p>
@@ -121,12 +138,7 @@ async function localChoice(task:string, fallback:number[], limit:number) {
   return fallback;
 }
 
-const tabPaths=[
- 'M3 10 12 3 21 10V20Q21 21 20 21H15V14H9V21H4Q3 21 3 20Z',
- 'M6 3H19Q21 3 21 5V19Q21 21 19 21H6Q4 21 4 19V5Q4 3 6 3ZM8 3V21M2 8H5M2 16H5M12 8H17M12 12H15',
- 'M7 6Q7 4 9 4H19Q21 4 21 6V19Q21 21 19 21H9Q7 21 7 19ZM4 17 2 5Q2 3 4 3L12 2M11 13 13 15 17 10',
- 'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20'
-];
+const tabIcons=[House, NotebookPen, Layers, BookOpen];
 const avatars=['Fox','Bear','Cat','Rabbit','Otter','Panda','Golden retriever','Koala','Red panda','Seal','Owl','Hedgehog','Fawn','Lamb','Tiger','Duckling','Elephant','Penguin','Squirrel','Frog','Lion','Raccoon','Capybara','Alpaca'];
 // Portrait centres in the supplied 1024 × 1536 sheet, with a small inset at each edge.
 function Companion({name}:{name:string}){
@@ -145,14 +157,18 @@ function PatternGrid({selected,locked=[],pick}:{selected:number[];locked?:string
     <div className="tiles">{styles.map((p,i)=>{
       const known=locked.includes(p.name);
       return <button key={p.id} disabled={known} aria-pressed={selected.includes(i)} onClick={()=>pick(i)}>
-        <span aria-hidden="true">{icons[i]}</span><strong>{p.name}</strong>
+        <PatternIcon index={i}/><strong>{p.name}</strong>
         <small>{lessons[i][0]}</small>{known&&<small>Already chosen</small>}
       </button>
     })}</div>
   </div>
  </>
 }
-const icons=['🌗','💭','🔎','🕸️','🙈','🔁','❤️','📏','🏷️','🎯'];
+const icons=[Blend, MessagesSquare, Scale, Funnel, EyeClosed, Repeat2, Heart, Ruler, Tag, Target];
+function PatternIcon({index}:{index:number}){
+  const Icon=icons[index];
+  return <Icon aria-hidden="true" size={22}/>;
+}
 const guidance=[
  'What might be somewhere in between those two extremes?',
  'What’s one other way this could play out?',
@@ -188,7 +204,7 @@ function Identify({value,done}:{value:string,done:(p:Distortion)=>void}) {
   }
   const names=chosen.map(j=>styles[j].name);
   return <>
-    <h1>What feels familiar?</h1>
+    <Heading art="lens">What feels familiar?</Heading>
     <blockquote>{value}</blockquote><p>Choose any that fit.</p>
     <fieldset disabled={busy}><PatternGrid selected={chosen} pick={j=>choose(chosen.includes(j)?chosen.filter(k=>k!==j):[...chosen,j])}/></fieldset>
     {chosen.length>0&&<button className="primary" onClick={complete}>Continue with my choices</button>}
@@ -228,12 +244,13 @@ function Draft({notes,value,draft,edit,finish,pattern}:{notes:Record<string,stri
     setHints([...hints,{text:options[index],attempt}]);wait(false);
   }
   return <>
-    <h1>Reframe your thought</h1><small>Original thought</small><blockquote>{value}</blockquote>
+    <Heading art="pages">Reframe your thought</Heading>
+    <blockquote><small>Original thought</small>{value}</blockquote>
     <small>Thinking pattern</small>{pattern.name.split(' · ').map(p=><Explanation key={p} pattern={p} note={notes[p]}/>)}
     <p>Take your time. A few words are enough.</p>
     <p>{pattern.id.includes('p6') && pattern.id.includes('p9')?'Think back over your day. What’s one thing you could give yourself credit for?':guidance[styles.findIndex(p=>p.id===pattern.id.split(',')[0])] || 'What would feel fair and true to you?'}</p>
-    <strong>How might you say it now?</strong>
-    <section aria-live="polite">{hints.map((h,j)=><article key={j}><small>Hint {j+1} of 2</small><p>{h.text}</p></article>)}</section>
+    <h2>How might you say it now?</h2>
+    <section className="hints" aria-live="polite">{hints.map((h,j)=><article key={j}><small>Hint {j+1} of 2</small><p>{h.text}</p></article>)}</section>
     <textarea aria-label="Another perspective" placeholder="A fairer way to put it might be…" value={draft} onChange={e=>edit(e.target.value)}/>
     {hints.length<2 ? <>
       <button disabled={!ready||busy} onClick={hint}>{busy?'Thinking…':hints.length?'One more hint':attempt?'Give me a hint':'I’m stuck. Help me get started'}</button>
@@ -247,7 +264,7 @@ function Login() {
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  return <form className="mx-auto max-w-sm p-6 space-y-5" onSubmit={async event => {
+  return <form className="login" onSubmit={async event => {
     event.preventDefault();
     const email = String(new FormData(event.currentTarget).get('email')).trim();
     setBusy(true);
@@ -259,10 +276,10 @@ function Login() {
     } catch { setError(true); }
     finally { setBusy(false); }
   }}>
-    <h1 className="text-3xl">Welcome to Align</h1>
+    <Artwork name="conversation"/><h1>Welcome to Align</h1>
     <p>Enter your email to sign in or create your own notebook.</p>
-    <input aria-label="Email" className="w-full rounded border p-3" name="email" type="email" autoComplete="email" placeholder="Email address" required onChange={() => setSent(false)} />
-    <button className="rounded-full bg-primary text-primary-foreground px-5 py-3" disabled={busy}>{busy ? 'Sending…' : 'Email me a sign-in link'}</button>
+    <input aria-label="Email" name="email" type="email" autoComplete="email" placeholder="Email address" required onChange={() => setSent(false)} />
+    <button disabled={busy}>{busy ? 'Sending…' : 'Email me a sign-in link'}</button>
     {sent && <p role="status">Check your inbox and open the link to continue.</p>}
     {error && <p role="alert">Couldn’t send the link. Please try again later.</p>}
   </form>;
@@ -279,9 +296,9 @@ function Index() {
     });
     return () => data.subscription.unsubscribe();
   }, []);
-  if (uid === undefined) return <p>Opening Align…</p>;
+  if (uid === undefined) return <p className="opening" role="status">Opening Align…</p>;
   if (!uid && !preview) return <><Login /><button onClick={()=>setPreview(true)}>Try without saving</button></>;
-  if (!uid) return <><header>Guest · entries disappear when you leave<button onClick={()=>setPreview(false)}>Exit</button></header><Practice uid="" login={()=>setPreview(false)} /></>;
+  if (!uid) return <><header className="session"><small>Guest · entries disappear when you leave</small><button onClick={()=>setPreview(false)}>Exit</button></header><Practice uid="" login={()=>setPreview(false)} /></>;
   return <Practice key={uid} uid={uid} email={email} />;
 }
 
@@ -331,6 +348,14 @@ function Revision({item,mode,save,previous}:{item:Entry;mode:number;save:(sessio
       onClick={()=>save({id,entry_id:item.id,exercise:exercises[mode],answer:answer.trim(),followup:extra.trim(),created_at:new Date().toISOString()})}>{quiz?'Save & compare':'Save to entry'}</button>}
   </article>
 }
+function EntryHeader({entry,label}:{entry:Entry;label:string}) {
+  const Icon=entry.kind==='Reframe'?Layers:entry.kind==='Draft'?Pencil:EyeClosed;
+  return <header>
+    <small className={'badge '+entry.kind}><Icon size={16} aria-hidden="true"/>{label}</small>
+    <small>{dateOf(entry)}</small>
+  </header>
+}
+
 type AppScreen = 
   | 'splash' | 'notes' | 'notice' | 'practice' | 'detail' | 'review'
   | 'name-onboarding'
@@ -350,6 +375,7 @@ type AppScreen =
 const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>void;uid: string; demo?: boolean }) => {
   const [legacy,setLegacy]=useState(false);
   const [avatar,setAvatar]=useState(avatars[0]);
+  const avatarChooser=React.useRef<HTMLDialogElement>(null);
   const [sample,setSample]=useState('active');
   const [screen, setScreen] = useState<AppScreen>(uid?'splash':'landing');
 
@@ -531,7 +557,9 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
   }
   function card(e:Entry){
     const latest=e.kind==='Reframe'?balanced(e).at(-1):null;
-    return <article className="sheet" key={e.id}><header><small className={"badge "+e.kind}>{labelOf(e)}</small><small>{dateOf(e)}</small></header><p>{e.original}</p>
+    return <article className="sheet entry" key={e.id}>
+      <EntryHeader entry={e} label={labelOf(e)}/>
+      <p className="original">{e.original}</p>
       {latest?<div className='balancedBox compact'><small>More balanced thought · {dateOf(latest)}</small>{latest.text}</div>:<small>{e.pattern_name}</small>}
       {screen==='practice'?actions(e):<button onClick={()=>{setDeck([]);setEntryId(e.id);setScreen('detail')}}>{e.kind==='Draft'?'Open draft':'Revisit'} →</button>}
     </article>
@@ -573,59 +601,32 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
   if(demo&&sample!=='active')return <section><h1>{sample==='deleted'?'Sample profile deleted':'Logged out'}</h1>
     <p>Preview only. No real account was changed.</p><button onClick={()=>{if(sample==='deleted'){setName('Alex');setEntries(sampleEntries());setSessions([])}setSample('active');handleDone()}}>{sample==='deleted'?'Restore sample profile':'Log in as Alex'}</button></section>;
   return (
-    <main className="min-h-screen">
-      <style>{`
-        dialog{position:fixed;inset:auto 0 0;margin:0 auto;max-height:85svh;width:min(100%,540px);border:0;border-radius:24px 24px 0 0;background:#faf8f2;color:inherit;padding:22px}
-        dialog::backdrop{background:#18312866}
-        .choices button{margin:4px 0;padding:5px 10px;min-height:clamp(36px,5svh,46px);font-size:clamp(14px,4vw,17px);border-radius:10px}
-        .choices button[aria-pressed=true]{border-color:#285744}
-        #root:has(.steps){padding:10px 18px 16px}
-        #root:has(.steps) nav{display:none}
-        .steps{display:flex;gap:6px;margin:8px 0}
-        .steps span{height:5px;flex:1;border-radius:4px;background:#dadfd4}
-        .steps span.filled{background:#285744}
-        main:has(.steps) fieldset{margin:0}
-        main:has(.steps) blockquote{font:italic 20px/1.4 Georgia;background:#efeae0}
-        main:has(.steps) article{background:#e6ecdf;padding:12px;margin:8px 0}
-        main:has(.steps) article p{margin:0}
-        @media(max-height:780px){
-          main:has(.choices) .choices button{min-height:32px;padding:3px 8px;margin:2px 0}
-          main:has(.choices) .primary{padding:10px}
-          main:has(.choices) h1{font-size:28px}
-        }
-        main:has(.choices) h1{margin:6px 0}
-        main:has(.choices) button{margin-block:4px}
-        summary{cursor:pointer}
-        .thought-pair{margin:14px 0 0;line-height:1.45}
-        .thought-pair dt{font-size:14px;font-weight:650;color:#545d59}
-        .thought-pair dd{margin:4px 0 0;white-space:pre-wrap}
-        .thought-pair .balanced{background:#e9f1e6;border-radius:12px;padding:12px 14px;margin:14px -6px -6px}
-        .thought-pair .balanced dt{color:#285744}
-      `}</style>
-      {['distortion','notes','reframe'].includes(screen)&&<><header><strong style={{font:'26px Georgia'}}>Align</strong><small>{['distortion','notes','reframe'].indexOf(screen)+2} / 4</small></header><div className="steps" aria-hidden="true">{['capture','distortion','notes','reframe'].map((s,i,list)=><span key={s} className={i<=list.indexOf(screen)?'filled':''}/>)}</div></>}
+    <main data-screen={screen} data-observing={observing && screen==='capture' || screen==='notice'}>
+      {['distortion','notes','reframe'].includes(screen)&&<><header><Wordmark/><small>{['distortion','notes','reframe'].indexOf(screen)+2} / 4</small></header><div className="steps" aria-hidden="true">{['capture','distortion','notes','reframe'].map((s,i,list)=><span key={s} className={i<=list.indexOf(screen)?'filled':''}/>)}</div></>}
       {legacy&&<p role="status">Notebook upgrade pending. You can read and save reframes. Drafts, notes, Noticing and practice will be available after the upgrade.</p>}
       {error && <p role="alert">Couldn’t sync your data. Please try again.</p>}
       {busy && <p role="status">Syncing…</p>}
-      <fieldset disabled={busy}>
+      <fieldset className="screen" disabled={busy}>
       {screen !== 'landing' && screen !== 'splash' && screen !== 'name-onboarding' && screen !== 'onboarding' && screen !== 'profile' && screen !== 'notebook' && screen!=='practice' && screen!=='detail' && screen!=='patterns' && screen!=='pattern-detail' && screen!=='review' && <button className="link" onClick={handleDone}>← Home</button>}
-      {screen === 'splash' && <><h1>Take a moment.</h1><button onClick={handleSplashContinue}>Open my notebook</button></>}
+      {screen === 'splash' && <><Artwork name="pause"/><h1>Take a moment.</h1><button className="primary" onClick={handleSplashContinue}>Open my notebook</button></>}
       {screen === 'name-onboarding' && <form onSubmit={e=>{e.preventDefault(); if(name.trim()) handleNameComplete(name.trim())}}>
         <h1>What should we call you?</h1><input required maxLength={120} aria-label="First name" value={name} onChange={e=>setName(e.target.value)}/><button disabled={!name.trim()}>Continue</button></form>}
-      {screen === 'onboarding' && <><h1>A little space to think.</h1><p>Explore a thought, notice a pattern and try a different perspective. Only reflections you choose to save go into your notebook.</p><button onClick={handleOnboardingComplete}>Begin</button></>}
+      {screen === 'onboarding' && <><Artwork name="conversation"/><h1>A little space to think.</h1><p>Explore a thought, notice a pattern and try a different perspective. Only reflections you choose to save go into your notebook.</p><button className="primary" onClick={handleOnboardingComplete}>Begin</button></>}
       {screen==='landing'&&<section className="welcome">
+        <Artwork name="conversation"/>
         <small>Good {period}{name?', '+name:''}.</small>
-        <h1>What stayed with you today?</h1>
-        <button className="portal" onClick={()=>start()}><b>◐</b><span>Add a thought<small>Find a more balanced perspective.</small></span>→</button>
-        <button className="portal clay" disabled={legacy} onClick={()=>start(undefined,true)}><b>◎</b><span>Noticing<small>Notice something about yourself.</small></span>→</button>
+        <h1>What stayed with you <em>today?</em></h1>
+        <button className="portal" onClick={()=>start()}><Artwork name="thread"/><span>Add a thought<small>Find a more balanced perspective.</small></span><ChevronRight aria-hidden="true" size={22}/></button>
+        <button className="portal noticing" disabled={legacy} onClick={()=>start(undefined,true)}><Artwork name="mirror"/><span>Noticing<small>Notice something about yourself.</small></span><ChevronRight aria-hidden="true" size={22}/></button>
       </section>}
       {screen==='capture'&&<>
-        <h1>{observing?'What did you notice about yourself?':'What went through your mind?'}</h1>
+        <Heading art={observing?'mirror':'thread'}>{observing?'What did you notice about yourself?':'What went through your mind?'}</Heading>
         <textarea autoFocus aria-label="Entry" placeholder={observing?'I noticed…':'I thought…'} value={thought} onChange={e=>setThought(e.target.value)}/>
         <button className="primary" disabled={!thought.trim()} onClick={()=>observing?setScreen('notice'):handleThoughtSubmit(thought.trim())}>Continue</button>
         <button disabled={legacy||!thought.trim()} onClick={()=>save('Draft')}>Save for later</button>
       </>}
       {screen==='notice'&&<>
-        <h1>What did you notice?</h1><blockquote>{thought}</blockquote>
+        <Heading art="mirror">What did you notice?</Heading><blockquote>{thought}</blockquote>
         <button className="link" onClick={()=>setScreen('capture')}>Edit entry</button>
         <label>What might be underneath that? · Optional<textarea value={under} onChange={e=>setUnder(e.target.value)}/></label>
         <label>Give this pattern a name · Optional<input maxLength={160} placeholder="In your own words" value={tag} onChange={e=>setTag(e.target.value)}/></label>
@@ -643,36 +644,45 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
       </>}
       {(screen==='reframe'||screen==='anchor') && distortion && <div hidden={screen==='anchor'}>
         <Draft notes={notes} key={entryId} pattern={distortion} value={thought} draft={selectedReframe} edit={setSelectedReframe} finish={()=>handleReframeSelect(selectedReframe.trim())}/></div>}
-      {screen==='anchor' && <><h1>Take a breath.</h1><p>Notice how this version feels.</p><blockquote>{selectedReframe}</blockquote>
+      {screen==='anchor' && <><Artwork name="pause"/><h1>Take a breath.</h1><p>Notice how this version feels.</p><blockquote>{selectedReframe}</blockquote>
         <button className="primary" onClick={()=>save('Reframe')}>{uid||demo?'Save to my notebook':'Finish practice'}</button>
         <button onClick={()=>setScreen('reframe')}>Edit</button></>}
-      {screen==='completion'&&<><h1>{!uid&&!demo?'Entry kept for this visit.':current?.kind==='Draft'?'Saved for later.':'Reflection saved.'}</h1>
+      {screen==='completion'&&<><Artwork name="pause"/><h1>{!uid&&!demo?'Entry kept for this visit.':current?.kind==='Draft'?'Saved for later.':'Reflection saved.'}</h1>
         <button className="primary" onClick={()=>setScreen('notebook')}>View notebook</button>
         <button onClick={handleDone}>New entry</button></>}
       {screen==='notebook'&&<>
-        <h1>My notebook</h1>
+        <Heading art="book">My notebook</Heading>
         <div className="chips">{['All','Reframe','Notice','Draft'].map((k,i)=>
           <button key={k} aria-pressed={filter===k} onClick={()=>filterBy(k)}>{['All','Reframes','Noticing','Drafts'][i]}</button>)}</div>
-        {!visible.length&&<p>Nothing here yet.</p>}{visible.map(card)}
+        {!visible.length&&<p className="empty">Nothing here yet.</p>}{visible.map(card)}
         <button onClick={handleDone}>＋ New entry</button>
       </>}
       {screen==='practice'&&<>
         <h1>Practice</h1>
         <button className="stack" disabled={legacy||!thoughts.length} onClick={beginDeck}>
-          <small>From your notebook</small><h2>Spot the pattern</h2>
+          <Artwork name="pages"/><small>From your notebook</small><h2>Spot the pattern</h2>
           {thoughts.length?'Choose one of four patterns, then try a new reframe.':'Save a reframed thought to unlock your cards.'}
           {!!thoughts.length&&<strong>Start practice →</strong>}
         </button>
 
       </>}
       {screen==='profile'&&<>
-        <h1 className="identity"><Companion name={avatar}/> {name||'Me'}</h1>
-        <article><strong>Choose your companion</strong>
+        <h1 className="identity"><span className="avatarEditor"><Companion name={avatar}/>
+          <button className="editAvatar" aria-label="Edit avatar" title="Edit avatar" aria-haspopup="dialog" aria-controls="avatar-chooser"
+            onClick={()=>{setError(false);avatarChooser.current?.showModal()}}>
+            <Pencil size={19} aria-hidden="true"/>
+          </button>
+        </span> {name||'Me'}</h1>
+        <dialog id="avatar-chooser" ref={avatarChooser} className="avatarChooser" aria-labelledby="avatar-chooser-title">
+          <header><h2 id="avatar-chooser-title">Choose your avatar</h2>
+            <button aria-label="Close avatar chooser" onClick={()=>avatarChooser.current?.close()}><X size={21} aria-hidden="true"/></button></header>
+          {error&&<p role="alert">Couldn’t update your avatar. Please try again.</p>}
           <div className="avatars">{avatars.map(a=><button key={a} aria-label={a} title={a} aria-pressed={a===avatar} onClick={()=>run(async()=>{
             if(uid){const {error}=await database().auth.updateUser({data:{align_avatar:a}});if(error)throw error}
-            setAvatar(a)
+            setAvatar(a);
+            avatarChooser.current?.close()
           })}><Companion name={a}/></button>)}</div>
-        </article>
+        </dialog>
         <article><small>Account</small>
           <p>{email||(demo?'alex@example.com · Demo':'Guest')}</p>
           <form onSubmit={e=>{e.preventDefault();const value=String(new FormData(e.currentTarget).get('name')).trim();
@@ -686,7 +696,7 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
             demo?<><small>Sample profile · Changes last until reload.</small><button onClick={()=>setSample('out')}>Log out</button>
             <details><summary>Delete sample profile</summary><p>Clear this preview’s entries and name? This only affects the demo.</p>
               <button onClick={()=>{setName('');setAvatar(avatars[0]);setEntries([]);setSessions([]);setSample('deleted')}}>Confirm sample deletion</button></details></>:<button onClick={login}>Log in</button>}
-          {uid&&!legacy&&<details><summary style={{color:'#943e2b'}}>Delete my account</summary>
+          {uid&&!legacy&&<details className="danger"><summary>Delete my account</summary>
             <p>Permanently delete your Align login, profile, notebook and practice history for {email}. This cannot be undone.</p>
             <form onSubmit={e=>{e.preventDefault();if(new FormData(e.currentTarget).get('confirm')!=='DELETE')return;
               run(async()=>{const {error}=await database().rpc('delete_my_align_account');if(error)throw error;
@@ -698,9 +708,9 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
       </>}
       {screen==='detail'&&current&&<>
         <button className="link" onClick={()=>setScreen('notebook')}>← Notebook</button>
-        <article className="sheet">
-          <small className={'badge '+current.kind}>{labelOf(current)}</small> <small>{dateOf(current)}</small>
-          <h2>{current.original}</h2>
+        <article className="sheet entry">
+          <EntryHeader entry={current} label={labelOf(current)}/>
+          <h2 className="original">{current.original}</h2>
           {current.kind==='Reframe'?<>
             <div className="balancedBox"><small>More balanced thoughts</small>
              {balanced(current).map(row=><div className="dated" key={row.id}><small>{dateOf(row)}</small>{row.text}</div>)}
@@ -708,7 +718,7 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
             <h3>Thinking patterns</h3>
             <small>{dateOf(current)}</small>
             {current.pattern_name.split(' · ').map(p=><Explanation key={p} pattern={p} note={current.notes?.[p]}/>)}
-            {patternRows.map(s=><div key={s.id}><small>{dateOf(s)}</small>
+            {patternRows.map(s=><div className="timeline" key={s.id}><small>{dateOf(s)}</small>
               {s.answer.split(' · ').map(p=><Explanation key={p} pattern={p}/>)}
               {!isPractice(s)&&s.followup&&<p>My note · {s.followup}</p>}
             </div>)}
@@ -732,12 +742,11 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
         <footer role="navigation" aria-label="Main">{(['landing','notebook','practice','patterns','profile'] as AppScreen[]).map((page,i)=>
           <button key={page} aria-current={(screen==='detail'?'notebook':screen)===page?'page':undefined}
             onClick={()=>setScreen(page)}>
-              {i===4?<Companion name={avatar}/>:
-                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={tabPaths[i]}/></svg>}
+              {i===4?<Companion name={avatar}/>:React.createElement(tabIcons[i],{size:22,"aria-hidden":true})}
               {['Home','Notebook','Practice','Learn','Me'][i]}</button>)}</footer>}
       {screen==='patterns'&&<>
-        <h1>Ten thinking styles</h1><p>Several styles can fit one thought. Choose one to see examples and a possible reframe.</p>
-        {styles.map((p,i)=><button className={i%2?'portal clay':'portal'} key={p.id} onClick={()=>handleSelectPattern(p.id)}><b aria-hidden="true">{icons[i]}</b><span>{p.name}<small>{lessons[i][0]}</small></span>→</button>)}
+        <Heading art="lens">Ten thinking styles</Heading><p>Several styles can fit one thought. Choose one to see examples and a possible reframe.</p>
+        {styles.map((p,i)=><button className="portal lesson" key={p.id} onClick={()=>handleSelectPattern(p.id)}><PatternIcon index={i}/><span>{p.name}<small>{lessons[i][0]}</small></span><ChevronRight aria-hidden="true" size={22}/></button>)}
         <details><summary>Further reading</summary>
           <p><a href="https://www.unh.edu/pacs/unhelpful-thinking-styles">University of New Hampshire · Unhelpful thinking styles</a></p>
           <p><a href="https://health.clevelandclinic.org/cognitive-distortions">Cleveland Clinic · Cognitive distortions</a></p>
@@ -748,6 +757,6 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
     </main>
   );
 };
-createRoot(document.getElementById('root')!).render(<><nav><span>Align</span></nav><App /></>);
+createRoot(document.getElementById('root')!).render(<><div className="brand"><Wordmark/></div><App /></>);
 
 
