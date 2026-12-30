@@ -30,6 +30,8 @@ Enter the key in Supabase only. The browser and MCP server use the Supabase publ
 
 Use a test inbox outside the Supabase project team so the check covers custom delivery. Use a separate Supabase test project first, and set both browser and MCP settings to that project. [Browser settings](../README.md) · [MCP settings](mcp.md#3-configure-your-agent)
 
+Wait at least 60 seconds between requests to the same inbox, or longer if your project uses a longer interval. [Supabase Auth rate limits](https://supabase.com/docs/guides/auth/rate-limits)
+
 1. In a signed-out browser, open Align, enter the test email, and select **Email me a sign-in link**. Confirm the message arrives from your verified sender. Open the link and check that Align opens the test account's notebook. Sign out and repeat to check the returning-user link.
 2. With that account already created, run `npm run mcp:login` on your computer and enter the same email. Open the new link on that computer within five minutes, while the command runs. Check that the browser says **Align is connected** and the terminal says **Align connected**.
 3. Start the [configured MCP client](mcp.md#3-configure-your-agent). Request a notebook list and confirm it returns entries for the test account or an empty list for a new notebook.
