@@ -39,3 +39,24 @@ create policy add_attempts on public.align_practice_sessions for insert to authe
  or exists(select 1 from public.align_thoughts t where t.user_id=auth.uid() and t.id::text=entry_id)
 ));
 commit;
+
+-- Incremental changes for accounts and pattern notes. Use only in a dedicated Align auth project.
+begin;
+alter table public.align_entries add column if not exists notes jsonb not null default '{}';
+grant update(notes) on public.align_entries to authenticated;
+create or replace function public.delete_my_align_account() returns void
+language plpgsql security definer set search_path = '' as $$
+declare owner_id uuid := auth.uid();
+begin
+  if owner_id is null then raise exception 'Sign in required'; end if;
+  delete from public.align_practice_sessions where user_id=owner_id;
+  delete from public.align_entries where user_id=owner_id;
+  delete from public.align_thoughts where user_id=owner_id;
+  delete from public.align_profiles where user_id=owner_id;
+  delete from auth.users where id=owner_id;
+  if not found then raise exception 'Account unavailable'; end if;
+end;
+$$;
+revoke all on function public.delete_my_align_account() from public, anon;
+grant execute on function public.delete_my_align_account() to authenticated;
+commit;
