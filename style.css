@@ -357,8 +357,8 @@ figcaption { font-size:.9375rem; color:var(--color-text-secondary) }
 .login p { margin:16px auto 24px; max-width:34ch }
 .opening { clear:both; text-align:center }
 .identity {
-  display:flex; align-items:center; justify-content:center;
-  gap:clamp(16px,5vw,24px); margin-bottom:32px;
+  display:flex; flex-direction:column; align-items:center;
+  gap:16px; margin-bottom:32px; text-align:center;
 }
 .companion {
   display:block; aspect-ratio:1; width:100%; border-radius:50%;
