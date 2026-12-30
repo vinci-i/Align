@@ -27,7 +27,7 @@ http://127.0.0.1:53682/callback
 
 Keep the app’s existing redirect URLs.
 Do not permit wildcard redirects.
-Enable email links and configure SMTP, as the main README describes.
+Follow the [email sign-in setup](email-sign-in.md) to configure SMTP and test delivery to an existing Align account.
 Use the standard confirmation link in the email template for the PKCE exchange.
 Supabase redirects that link to the local callback with an authorization code.
 The local process exchanges the code with its private verifier.
