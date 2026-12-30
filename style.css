@@ -101,6 +101,13 @@ footer button:focus-visible{outline:2px solid #ac5c39;outline-offset:1px}
 .companion{display:block;aspect-ratio:1;width:100%;border-radius:50%;background-repeat:no-repeat;background-color:#eee8db}
 .identity{display:flex;align-items:center;gap:18px}
 .identity .companion{width:80px;flex-shrink:0}
+.avatarEditor{position:relative;flex-shrink:0}
+.editAvatar{position:absolute;right:-7px;bottom:-5px;display:grid;place-items:center;width:36px;height:36px;margin:0;padding:8px;border-radius:50%;box-shadow:0 2px 6px #203f3826}
+.editAvatar svg{width:20px;height:20px}
+.editAvatar:focus-visible{outline:2px solid #ab6139;outline-offset:3px}
+.avatarChooser h2{margin:0;font-size:clamp(24px,5vw,30px)}
+.avatarChooser header{gap:12px}
+.avatarChooser header button{flex-shrink:0;min-width:44px;min-height:44px;margin:0}
 footer .companion{width:25px;height:25px;box-shadow:0 0 0 1px #ece6d9}
 .avatars{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(7px,2.6vw,18px);margin:22px 0 6px}
 .avatars button{padding:0;border:0;border-radius:50%;background:transparent}
