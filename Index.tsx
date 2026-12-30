@@ -144,7 +144,28 @@ async function localChoice(task:string, fallback:number[], limit:number) {
   return fallback;
 }
 
-const icons=['🌗','💭','🔎','🔍','🙈','🔁','❤️','📏','🏷️','🎯'];
+const tabPaths=[
+ 'M3 10 12 3 21 10V20Q21 21 20 21H15V14H9V21H4Q3 21 3 20Z',
+ 'M6 3H19Q21 3 21 5V19Q21 21 19 21H6Q4 21 4 19V5Q4 3 6 3ZM8 3V21M2 8H5M2 16H5M12 8H17M12 12H15',
+ 'M7 6Q7 4 9 4H19Q21 4 21 6V19Q21 21 19 21H9Q7 21 7 19ZM4 17 2 5Q2 3 4 3L12 2M11 13 13 15 17 10',
+ 'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20'
+];
+const avatars=['🌿','🌻','🪷','🌙','☀️','🌊','🐳','🦊','🐼','🐈','🦉','🦋'];
+function PatternGrid({selected,locked=[],pick}:{selected:number[];locked?:string[];pick:(i:number)=>void}){
+ return <>
+  <small className="swipe">Swipe across for all ten styles →</small>
+  <div className="rail" tabIndex={0} role="group" aria-label="Thinking styles">
+    <div className="tiles">{styles.map((p,i)=>{
+      const known=locked.includes(p.name);
+      return <button key={p.id} disabled={known} aria-pressed={selected.includes(i)} onClick={()=>pick(i)}>
+        <span aria-hidden="true">{icons[i]}</span><strong>{p.name}</strong>
+        <small>{lessons[i][0]}</small>{known&&<small>Already chosen</small>}
+      </button>
+    })}</div>
+  </div>
+ </>
+}
+const icons=['🌗','💭','🔎','🕸️','🙈','🔁','❤️','📏','🏷️','🎯'];
 const guidance=[
  'What might be somewhere in between those two extremes?',
  'What’s one other way this could play out?',
@@ -181,13 +202,8 @@ function Identify({value,done}:{value:string,done:(p:Distortion)=>void}) {
   const names=chosen.map(j=>styles[j].name);
   return <>
     <h1>What feels familiar?</h1>
-    <blockquote>{value}</blockquote><p>Choose any that fit. Tap a style to see an example. Tap again to deselect it.</p>
-    <fieldset disabled={busy}>{styles.map((p,j)=>
-      <button className="guide" key={p.id} aria-pressed={chosen.includes(j)}
-        onClick={()=>choose(chosen.includes(j)?chosen.filter(k=>k!==j):[...chosen,j])}>
-        {chosen.includes(j)?'✓ ':''}{p.name}<small>{lessons[j][0]}</small>
-        {chosen.includes(j)&&<em>“{p.example}”</em>}
-      </button>)}</fieldset>
+    <blockquote>{value}</blockquote><p>Choose any that fit.</p>
+    <fieldset disabled={busy}><PatternGrid selected={chosen} pick={j=>choose(chosen.includes(j)?chosen.filter(k=>k!==j):[...chosen,j])}/></fieldset>
     {chosen.length>0&&<button className="primary" onClick={complete}>Continue with my choices</button>}
       <button className={chosen.length?"":"primary"} disabled={busy} onClick={compare}>{busy?'Looking for possibilities…':chosen.length?'Suggest other patterns':'I’m unsure. Show possibilities'}</button>
     <dialog ref={sheet} aria-label="Explore my choices" onCancel={()=>setIdeas(null)}>
@@ -288,7 +304,7 @@ type Entry = {
 };
 const exercises = ['Reframe this thought', 'Spot another pattern', 'Have you noticed it again?', 'Recognise early signs and plan a response','Practice reframe'];
 type Session = {id:string; entry_id:string; exercise:string; answer:string; followup:string; created_at:string};
-const dateOf = (item:Entry|Session)=>new Date(item.created_at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+const dateOf = (item:{created_at:string})=>new Date(item.created_at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
 const keyOf = (s:string)=>s.trim().replace(/\s+/g,' ').toLowerCase();
 
 function shuffled<T,>(list:T[]){
@@ -315,11 +331,12 @@ function Revision({item,mode,save,previous}:{item:Entry;mode:number;save:(sessio
   return <article className="sheet">
     <small>{dateOf(item)}</small><h1>{prompt}</h1>
     <blockquote>{item.original}</blockquote>
-    {mode===0&&<><div className="balancedBox"><small>Original reframe</small>{item.reframe}</div>
-      {item.pattern_name.split(' · ').map(p=><Explanation key={p} pattern={p} note={item.notes?.[p]}/>)}<strong>New balanced thought</strong></>}
+    {mode===0&&<><div className="balancedBox"><small>More balanced thought</small>{item.reframe}</div>
+      {item.pattern_name.split(' · ').map(p=><Explanation key={p} pattern={p} note={item.notes?.[p]}/>)}<strong>Another balanced thought</strong></>}
     {mode===0||mode===3?<textarea aria-label={prompt} value={answer} onChange={e=>write(e.target.value)}/>:
       !step?<>{mode===1&&<small>Already identified · {previous.join(' · ')}</small>}
-      {choices.map(c=><button key={c} aria-pressed={answer===c} onClick={()=>write(c)}>{c}</button>)}
+      {mode===1?<PatternGrid locked={previous} selected={styles.flatMap((p,i)=>answer.split(' · ').includes(p.name)?[i]:[])}
+        pick={i=>{const name=styles[i].name;const old=answer?answer.split(' · '):[];write((old.includes(name)?old.filter(p=>p!==name):[...old,name]).join(' · '))}}/>:choices.map(c=><button key={c} aria-pressed={answer===c} onClick={()=>write(c)}>{c}</button>)}
       {!choices.length&&<p>You’ve already identified all ten styles.</p>}</>:<p>{answer}</p>}
     {answer&&(mode===1||mode===2||mode===3||step)&&<label>{step?'Write a more balanced thought':mode===1?'What made you choose this? · Optional':mode===2?'What did you notice this time? · Optional':'What would you like to try next time?'}
       <textarea value={extra} onChange={e=>reflect(e.target.value)}/></label>}
@@ -345,6 +362,7 @@ type AppScreen =
   ;
 
 const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>void;uid: string; demo?: boolean }) => {
+  const [avatar,setAvatar]=useState(avatars[0]);
   const [sample,setSample]=useState('active');
   const [screen, setScreen] = useState<AppScreen>(uid?'splash':'landing');
 
@@ -374,6 +392,9 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
       .eq('user_id', uid).maybeSingle();
     if (error) throw error;
     await loadJournal();
+    const session=await database().auth.getSession();
+    const saved=session.data.session?.user.user_metadata?.align_avatar;
+    if(avatars.includes(saved))setAvatar(saved);
     setName(data?.name ?? '');
     setScreen(!data ? 'name-onboarding' : data.onboarded ? 'landing' : 'onboarding');
   });
@@ -416,8 +437,17 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
   const [notes,annotate]=useState<Record<string,string>>({});
   const [deck,setDeck]=useState<Entry[]>([]);
   const thoughts=entries.filter(e=>e.kind==='Reframe');
-  const historyRows=sessions.filter(s=>s.entry_id===current?.id).reverse();
-  const identified=[...(current?.pattern_name.split(' · ')||[]),...historyRows.filter(s=>[exercises[1],exercises[4],'Spot the pattern'].includes(s.exercise)).flatMap(s=>s.answer.split(' · '))];
+  const ordered=[...sessions].sort((a,b)=>Date.parse(a.created_at)-Date.parse(b.created_at));
+  const historyRows=ordered.filter(s=>s.entry_id===current?.id);
+  const isPractice=(s:Session)=>[exercises[4],'Quiz reframe'].includes(s.exercise);
+  const isPattern=(s:Session)=>isPractice(s)||[exercises[1],'Spot the pattern'].includes(s.exercise);
+  const patternRows=historyRows.filter(isPattern);
+  const identified=[...(current?.pattern_name.split(' · ')||[]),...patternRows.flatMap(s=>s.answer.split(' · '))];
+  function balanced(e:Entry){
+    return [{id:e.id,created_at:e.created_at,text:e.reframe},...ordered.filter(s=>s.entry_id===e.id&&(isPractice(s)||s.exercise===exercises[0]||s.exercise==='What else could be true?')).map(s=>({
+      id:s.id,created_at:s.created_at,text:isPractice(s)?s.followup:s.answer
+    }))].filter(row=>row.text);
+  }
   const labelOf=(e:Entry)=>e.kind==='Notice'?'Noticing':e.kind;
   function beginDeck(){
     const cards=shuffled(thoughts);setDeck(cards);review(cards[0],4);
@@ -496,8 +526,9 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
     return modes.map(i=><button key={i} onClick={()=>review(e,i)}>{exercises[i]}</button>);
   }
   function card(e:Entry){
+    const latest=e.kind==='Reframe'?balanced(e).at(-1):null;
     return <article className="sheet" key={e.id}><header><small className={"badge "+e.kind}>{labelOf(e)}</small><small>{dateOf(e)}</small></header><p>{e.original}</p>
-      {screen!=='practice'&&e.pattern_name&&<small>{e.pattern_name}</small>}
+      {latest?<div className='balancedBox compact'><small>More balanced thought · {dateOf(latest)}</small>{latest.text}</div>:<small>{e.pattern_name}</small>}
       {screen==='practice'?actions(e):<button onClick={()=>{setDeck([]);setEntryId(e.id);setScreen('detail')}}>{e.kind==='Draft'?'Open draft':'Revisit'} →</button>}
     </article>
   }
@@ -580,7 +611,7 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
         <small>Good {period}{name?', '+name:''}.</small>
         <h1>What stayed with you today?</h1>
         <button className="portal" onClick={()=>start()}><b>◐</b><span>Add a thought<small>Find a more balanced perspective.</small></span>→</button>
-        <button className="portal clay" onClick={()=>start(undefined,true)}><b>◎</b><span>Add an observation<small>Notice something about yourself.</small></span>→</button>
+        <button className="portal clay" onClick={()=>start(undefined,true)}><b>◎</b><span>Noticing<small>Notice something about yourself.</small></span>→</button>
       </section>}
       {screen==='capture'&&<>
         <h1>{observing?'What did you notice about yourself?':'What went through your mind?'}</h1>
@@ -597,7 +628,7 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
           <button key={e.id} aria-pressed={keyOf(tag)===keyOf(e.pattern_name)} onClick={()=>setTag(e.pattern_name)}>{e.pattern_name}</button>)}</div>
         <p>Have you noticed this before?</p><div className="chips">{['Something new','A familiar pattern'].map(c=>
           <button key={c} aria-pressed={familiar===c} onClick={()=>setFamiliar(familiar===c?'':c)}>{c}</button>)}</div>
-        <button className="primary" onClick={()=>save('Notice')}>Save observation</button>
+        <button className="primary" onClick={()=>save('Notice')}>Save noticing</button>
       </>}
       {screen==='distortion' && <><Identify value={thought} done={p=>{setDistortion(p);setScreen(p.name==='No clear pattern'?'reframe':'notes')}}/></>}
       {screen==='notes'&&distortion&&<>
@@ -627,10 +658,16 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
           {thoughts.length?'Choose one of four patterns, then try a new reframe.':'Save a reframed thought to unlock your cards.'}
           {!!thoughts.length&&<strong>Start practice →</strong>}
         </button>
-        <button onClick={handleViewPatterns}>Explore the ten thinking styles →</button>
+
       </>}
       {screen==='profile'&&<>
-        <h1>{name||'Me'}</h1>
+        <h1>{avatar} {name||'Me'}</h1>
+        <article><strong>Choose your avatar</strong>
+          <div className="avatars">{avatars.map(a=><button key={a} aria-pressed={a===avatar} onClick={()=>run(async()=>{
+            if(uid){const {error}=await database().auth.updateUser({data:{align_avatar:a}});if(error)throw error}
+            setAvatar(a)
+          })}>{a}</button>)}</div>
+        </article>
         <article><small>Account</small>
           <p>{email||(demo?'alex@example.com · Demo':'Guest')}</p>
           <form onSubmit={e=>{e.preventDefault();const value=String(new FormData(e.currentTarget).get('name')).trim();
@@ -643,7 +680,7 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
           {uid?<button onClick={()=>run(async()=>{const {error}=await database().auth.signOut({scope:'local'});if(error)throw error})}>Log out</button>:
             demo?<><small>Sample profile · Changes last until reload.</small><button onClick={()=>setSample('out')}>Log out</button>
             <details><summary>Delete sample profile</summary><p>Clear this preview’s entries and name? This only affects the demo.</p>
-              <button onClick={()=>{setName('');setEntries([]);setSessions([]);setSample('deleted')}}>Confirm sample deletion</button></details></>:<button onClick={login}>Log in</button>}
+              <button onClick={()=>{setName('');setAvatar(avatars[0]);setEntries([]);setSessions([]);setSample('deleted')}}>Confirm sample deletion</button></details></>:<button onClick={login}>Log in</button>}
           {uid&&<details><summary style={{color:'#943e2b'}}>Delete my account</summary>
             <p>Permanently delete your Align login, profile, notebook and practice history for {email}. This cannot be undone.</p>
             <form onSubmit={e=>{e.preventDefault();if(new FormData(e.currentTarget).get('confirm')!=='DELETE')return;
@@ -657,24 +694,27 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
       {screen==='detail'&&current&&<>
         <button className="link" onClick={()=>setScreen('notebook')}>← Notebook</button>
         <article className="sheet">
-          <small className={'badge '+current.kind}>{labelOf(current)}</small>
+          <small className={'badge '+current.kind}>{labelOf(current)}</small> <small>{dateOf(current)}</small>
           <h2>{current.original}</h2>
-          {current.reframe&&<div className="balancedBox"><small>More balanced thought</small>{current.reframe}</div>}
-          <small>{dateOf(current)}</small>
-          {current.underneath&&<p>{current.underneath}</p>}
-          {current.familiarity&&<small>{current.familiarity}</small>}
-          {current.pattern_name&&<section><h3>{current.kind==='Notice'?'Personal pattern':'Thinking pattern'}</h3>
-            {current.pattern_name.split(' · ').map(p=><Explanation key={p} pattern={p} note={current.notes?.[p]}/>)}</section>}
+          {current.kind==='Reframe'?<>
+            <div className="balancedBox"><small>More balanced thoughts</small>
+             {balanced(current).map(row=><div className="dated" key={row.id}><small>{dateOf(row)}</small>{row.text}</div>)}
+            </div>
+            <h3>Thinking patterns</h3>
+            <small>{dateOf(current)}</small>
+            {current.pattern_name.split(' · ').map(p=><Explanation key={p} pattern={p} note={current.notes?.[p]}/>)}
+            {patternRows.map(s=><div key={s.id}><small>{dateOf(s)}</small>
+              {s.answer.split(' · ').map(p=><Explanation key={p} pattern={p}/>)}
+              {!isPractice(s)&&s.followup&&<p>My note · {s.followup}</p>}
+            </div>)}
+          </>:<>
+            {current.underneath&&<p>{current.underneath}</p>}
+            {current.familiarity&&<small>{current.familiarity}</small>}
+            {current.pattern_name&&<h3>{current.pattern_name}</h3>}
+            {historyRows.map(s=><section className="timeline" key={s.id}><small>{dateOf(s)}</small>
+              <strong>{s.exercise}</strong><p>{s.answer}</p>{s.followup&&<p>{s.followup}</p>}</section>)}
+          </>}
           {!(deck.length&&mode===4)&&actions(current)}
-          {!!historyRows.length&&<h3>Revisit history</h3>}
-          {historyRows.map((s,i)=><section className="timeline" key={s.id}>
-            <small>Revisit {i+1} · {dateOf(s)}</small>
-            {s.exercise===exercises[4]?<><div className="balancedBox"><small>More balanced thought</small>{s.followup}</div><Explanation pattern={s.answer}/></>:
-             s.exercise===exercises[0]?<div className="balancedBox"><small>New reframe</small>{s.answer}</div>:
-             s.exercise===exercises[1]?<Explanation pattern={s.answer} note={s.followup}/>:
-             <><strong>{s.exercise}</strong><p>{s.answer}</p></>}
-            {s.followup&&s.exercise!==exercises[1]&&s.exercise!==exercises[4]&&<p>{s.followup}</p>}
-          </section>)}
         </article>
         {deck.length&&mode===4?<button className="primary" onClick={advance}>{deck.length>1?'Next card →':'Finish practice'}</button>:null}
       </>}
@@ -684,12 +724,15 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
         <Revision key={current.id} previous={identified} item={current} mode={mode} save={record}/>
       </div>}
       {(['landing','notebook','practice','patterns','profile','detail'] as AppScreen[]).includes(screen)&&
-        <footer>{(['landing','notebook','practice','patterns','profile'] as AppScreen[]).map((page,i)=>
+        <footer role="navigation" aria-label="Main">{(['landing','notebook','practice','patterns','profile'] as AppScreen[]).map((page,i)=>
           <button key={page} aria-current={(screen==='detail'?'notebook':screen)===page?'page':undefined}
-            onClick={()=>setScreen(page)}>{['Home','Notebook','Practice','Learn','Me'][i]}</button>)}</footer>}
+            onClick={()=>setScreen(page)}>
+              {i===4?<span className="miniAvatar" aria-hidden="true">{avatar}</span>:
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={tabPaths[i]}/></svg>}
+              {['Home','Notebook','Practice','Learn','Me'][i]}</button>)}</footer>}
       {screen==='patterns'&&<>
         <h1>Ten thinking styles</h1><p>Several styles can fit one thought. Choose one to see examples and a possible reframe.</p>
-        {styles.map((p,i)=><button className="guide" key={p.id} onClick={()=>handleSelectPattern(p.id)}>{p.name}<small>{lessons[i][0]}</small></button>)}
+        {styles.map((p,i)=><button className={i%2?'portal clay':'portal'} key={p.id} onClick={()=>handleSelectPattern(p.id)}><b aria-hidden="true">{icons[i]}</b><span>{p.name}<small>{lessons[i][0]}</small></span>→</button>)}
         <details><summary>Further reading</summary>
           <p><a href="https://www.unh.edu/pacs/unhelpful-thinking-styles">University of New Hampshire · Unhelpful thinking styles</a></p>
           <p><a href="https://health.clevelandclinic.org/cognitive-distortions">Cleveland Clinic · Cognitive distortions</a></p>
