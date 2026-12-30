@@ -669,9 +669,13 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
       </>}
       {(screen==='reframe'||screen==='anchor') && distortion && <div hidden={screen==='anchor'}>
         <Draft notes={notes} key={entryId} pattern={distortion} value={thought} draft={selectedReframe} edit={setSelectedReframe} finish={()=>handleReframeSelect(selectedReframe.trim())}/></div>}
-      {screen==='anchor' && <><Artwork name="pause"/><h1>Take a breath.</h1><p>Notice how this version feels.</p><blockquote>{selectedReframe}</blockquote>
-        <button className="primary" onClick={()=>save('Reframe')}>{uid||demo?'Save to my notebook':'Finish practice'}</button>
-        <button onClick={()=>setScreen('reframe')}>Edit</button></>}
+      {screen==='anchor' && <><Artwork name="pause"/>
+        <h1>Take a breath.</h1>
+        <p>Notice what shifts.</p>
+        <blockquote>{selectedReframe}</blockquote>
+        <p>As you read this new thought, take a moment to notice if anything feels different in your body.</p>
+        <button className="primary" onClick={()=>save('Reframe')}>{uid||demo?'Let it settle. Save to my notebook':'Finish practice'}</button>
+        <button onClick={()=>setScreen('reframe')}>Revisit my thought</button></>}
       {screen==='completion'&&<><Artwork name="pause"/><h1>{!uid&&!demo?'Entry kept for this visit.':current?.kind==='Draft'?'Saved for later.':'Reflection saved.'}</h1>
         <button className="primary" onClick={()=>setScreen('notebook')}>View notebook</button>
         <button onClick={handleDone}>New entry</button></>}
