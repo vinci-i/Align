@@ -1,1 +1,24 @@
-{"name":"align","private":true,"type":"module","scripts":{"dev":"vite --host 0.0.0.0","build":"vite build","preview":"vite preview --host 0.0.0.0"},"dependencies":{"react":"18.3.1","react-dom":"18.3.1","@supabase/supabase-js":"2.87.0","vite":"8.0.13"}}
+{
+  "name": "align",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "mcp": "node mcp/index.mjs",
+    "mcp:login": "node mcp/login.mjs",
+    "test:mcp": "node --test mcp/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@supabase/supabase-js": "2.87.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "vite": "8.0.13",
+    "zod": "3.25.76"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

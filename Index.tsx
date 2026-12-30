@@ -1,3 +1,4 @@
+import { patterns, lessons, exercises } from './shared/activities.mjs';
 import portraits from './companions';
 import React, { useState, useEffect } from 'react';
 import { createClient } from '@supabase/supabase-js';
@@ -5,19 +6,6 @@ import { createClient } from '@supabase/supabase-js';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 
-const patterns = [
- ['All-or-nothing thinking','If it isn’t perfect, it’s a failure.','What lies between those extremes?'],
- ['Jumping to conclusions','They think I’m unprepared.','What have they actually said?'],
- ['Magnifying or minimising','One mistake will ruin everything.','What is the most likely outcome?'],
- ['Mental filter','The only thing I remember is the criticism.','Which details might be missing from this picture?'],
- ['Discounting positives','That compliment doesn’t count.','What would count if a friend did it?'],
- ['Overgeneralising','I missed once. I always mess up.','When was this different?'],
- ['Emotional reasoning','I feel guilty, so I must be at fault.','What evidence is there beyond the feeling?'],
- ['Shoulds and musts','I should know all the answers.','What would be a reasonable expectation?'],
- ['Labelling','I made a mistake. I’m a failure.','How could I describe the action without judging myself?'],
- ['Personalisation','It’s all my fault.','What other factors contributed?'],
- ['No clear pattern','This might be a genuine concern.','What is one useful next step?']
-].map(([name,example,prompt],i)=>({id:i===1?'jump':i===2?'scale':'p'+(i>2?i+1:i),name,example,prompt}));
 type Distortion = typeof patterns[number];
 type DistortionType = string;
 
@@ -82,18 +70,6 @@ const clues = [
  /\b(should|must|ought to|have to)\b/i,
  /i(?:['’]m| am) (?:so |such |a )*(?:lazy|failure|stupid|useless|loser|worthless)/i,
  /all my fault|because of me/i
-];
-const lessons=[
- ['I see only two possible outcomes.','A strict pass or fail rule can make partial progress disappear. Listen for the point where anything short of perfect becomes worthless.','I only had ten minutes for yoga, so it didn’t count.','Ten minutes gave me a chance to stretch. I can do a longer session another day.','M32 56H208 M32 40V72 M208 40V72 M76 50V62 M164 50V62','There are steps between the two extremes.'],
- ['I’m treating a guess as a fact.','You might assume you know what someone thinks or predict how things will turn out. The clue is the leap between what you observed and what you concluded.','She read my message and didn’t reply. I’ve upset her.','I know she read it. I don’t know how she feels yet.','M24 74H76 M164 74H216 M60 54Q120 -12 180 54L163 50 M180 54L181 37','A guess can leap across missing information.'],
- ['I’m giving one detail too much or too little weight.','A mistake can look enormous alongside a success that feels tiny. Try weighing both by their actual consequences, using the same standard you would use for a friend.','My typo was a disaster. Getting the report done early was nothing.','The typo took a minute to fix. Finishing early gave us time to review.','M32 30L208 74 M120 52L98 90H142Z M40 32L20 68H60Z M196 72L186 90H206Z','Unequal weight can tip the balance.'],
- ['One negative detail takes up my whole attention.','Attention can narrow around the uncomfortable part of an experience. Other details never enter the summary you tell yourself. Try remembering the whole sequence.','All I remember from dinner is that awkward pause.','We went quiet for a moment. We also spent an hour laughing together.','M36 20H204L136 66V91H104V66Z M78 36H162 M101 50H139','A filter lets only part of the experience through.'],
- ['I notice something good and explain it away.','With a mental filter, you may overlook a compliment. Here you hear it, then find a reason it cannot count as evidence.','They said my explanation helped, but they were just being polite.','They pointed out exactly which example helped. I can take that feedback seriously.','M120 12L133 40L164 44L141 66L146 96L120 82L94 96L99 66L76 44L107 40Z M66 92L174 16','A positive experience gets crossed out.'],
- ['I turn one event into an ongoing rule.','One experience can feel like proof of what always happens. Words like “never” can signal a conclusion that covers more time or situations than the evidence supports.','I lost my train of thought today. I always freeze in meetings.','I stumbled today and answered questions comfortably last week.','M28 56H210L192 39 M210 56L192 73 M52 30V82 M100 40V72 M148 40V72','One moment gets extended into the future.'],
- ['I use how I feel as proof of what’s true.','Feelings are real and worth listening to. The extra step is concluding that the feeling alone proves something about the situation. Check what else you know.','I feel guilty for resting, so I must be letting people down.','I feel guilty and I finished what I promised. I can rest.','M64 82Q7 41 40 25Q55 17 64 36Q77 16 93 26Q120 45 64 82Z M118 47H149 M118 62H149 M172 55L186 69L214 33','A feeling can seem like proof.'],
- ['I treat a preference like a rule I can’t break.','High standards become rigid when there is no room for context. Notice whether missing a goal leads to harsh judgement of yourself or someone else.','I should be able to handle this without help.','I’d like to do this independently. Asking for guidance is reasonable while I learn.','M30 33H210V79H30Z M54 33V55 M78 33V46 M102 33V55 M126 33V46 M150 33V55 M174 33V46','One rigid standard gets applied everywhere.'],
- ['I turn an action into a judgement about a person.','A label sums up a whole person from a specific behaviour. Describing the action precisely can make it easier to see what you can change.','I put off starting the report. I’m lazy.','I delayed a difficult task today. I can start by writing one paragraph.','M50 22H148L191 56L148 90H50Z M156 56a6 6 0 1 0 12 0a6 6 0 1 0 -12 0 M74 46H128 M74 66H106','A single label can hide the full story.'],
- ['I assume more responsibility than the evidence supports.','You may take the blame for an outcome shaped by several people or circumstances. Separate what you influenced from what was outside your control.','My friend was quiet at dinner. I must have ruined the evening.','I don’t know what was on their mind. I can check in without assuming fault.','M120 13A43 43 0 1 0 163 56H120Z M133 8V43H168A43 43 0 0 0 133 8Z','Your contribution may be one part of the picture.']
 ];
 function Explanation({pattern,note}:{pattern:string;note?:string}){
  const i=styles.findIndex(p=>p.name===pattern);
@@ -313,7 +289,6 @@ type Entry = {
   id:string; original:string; created_at:string; pattern_name:string; reframe:string;
   notes?:Record<string,string>;kind:'Draft'|'Notice'|'Reframe'; pattern_id?:string; underneath?:string; familiarity?:string
 };
-const exercises = ['Reframe this thought', 'Spot another pattern', 'Have you noticed it again?', 'Recognise early signs and plan a response','Practice reframe'];
 type Session = {id:string; entry_id:string; exercise:string; answer:string; followup:string; created_at:string};
 const dateOf = (item:{created_at:string})=>new Date(item.created_at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
 const keyOf = (s:string)=>s.trim().replace(/\s+/g,' ').toLowerCase();
