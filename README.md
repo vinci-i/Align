@@ -5,3 +5,9 @@ Codex and LightSprint share vinci-i/Align. Use Node 22.12+ and npm install, then
 Try without saving keeps the exercise in memory. Use synthetic entries for testing. The default Supabase project is live. Set both VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY for a separate test project. Never expose service-role credentials. The included SQL was already applied to the Singapore project. Apply it only to an empty database.
 
 Enable email links, configure the exact trusted redirect origins in Supabase Auth and set up SMTP before inviting external users. Verify login, saving, sign-out, account switching and reload in a browser before release.
+
+## Personal AI agents
+
+Use the local MCP server to guide Align activities and save approved reflections from your personal agent.
+See [MCP setup and privacy](docs/mcp.md) for email sign-in, client configuration, available tools, and disconnection.
+Notebook text retrieved through MCP reaches your connected AI provider.
