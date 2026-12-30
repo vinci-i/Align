@@ -1,3 +1,4 @@
+import portraits from './companions';
 import React, { useState, useEffect } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
@@ -150,7 +151,17 @@ const tabPaths=[
  'M7 6Q7 4 9 4H19Q21 4 21 6V19Q21 21 19 21H9Q7 21 7 19ZM4 17 2 5Q2 3 4 3L12 2M11 13 13 15 17 10',
  'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20'
 ];
-const avatars=['🌿','🌻','🪷','🌙','☀️','🌊','🐳','🦊','🐼','🐈','🦉','🦋'];
+const avatars=['Fox','Bear','Cat','Rabbit','Otter','Panda','Golden retriever','Koala','Red panda','Seal','Owl','Hedgehog','Fawn','Lamb','Tiger','Duckling','Elephant','Penguin','Squirrel','Frog','Lion','Raccoon','Capybara','Alpaca'];
+// Portrait centres in the supplied 1024 × 1536 sheet, with a small inset at each edge.
+function Companion({name}:{name:string}){
+  const i=Math.max(0,avatars.indexOf(name));
+  const x=[143,387,631,877][i%4], y=[144,394,646,898,1151,1402][Math.floor(i/4)];
+  const size=222;
+  return <span className="companion" aria-hidden="true" style={{
+    backgroundImage:'url('+portraits+')',backgroundSize:(1024/size*100)+'% auto',
+    backgroundPosition:((x-size/2)/(1024-size)*100)+'% '+((y-size/2)/(1536-size)*100)+'%'
+  }}/>;
+}
 function PatternGrid({selected,locked=[],pick}:{selected:number[];locked?:string[];pick:(i:number)=>void}){
  return <>
   <small className="swipe">Swipe across for all ten styles →</small>
@@ -362,6 +373,7 @@ type AppScreen =
   ;
 
 const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>void;uid: string; demo?: boolean }) => {
+  const [legacy,setLegacy]=useState(false);
   const [avatar,setAvatar]=useState(avatars[0]);
   const [sample,setSample]=useState('active');
   const [screen, setScreen] = useState<AppScreen>(uid?'splash':'landing');
@@ -395,6 +407,7 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
     const session=await database().auth.getSession();
     const saved=session.data.session?.user.user_metadata?.align_avatar;
     if(avatars.includes(saved))setAvatar(saved);
+    else if(saved) setAvatar(new Map([['🦊','Fox'],['🐼','Panda'],['🐈','Cat'],['🦉','Owl']]).get(saved)??avatars[0]);
     setName(data?.name ?? '');
     setScreen(!data ? 'name-onboarding' : data.onboarded ? 'landing' : 'onboarding');
   });
@@ -479,7 +492,12 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
         familiarity:kind==='Notice'?familiar:''
       };
       let row:Entry={...fields,id:entryId,created_at:current?.created_at??new Date().toISOString()};
-      if(uid){
+      if(uid&&legacy){
+        if(kind!=='Reframe')throw Error('Unsupported entry type');
+        const {original,pattern_id,pattern_name,reframe}=fields;
+        const {error}=await database().from('align_thoughts').insert({id:entryId,user_id:uid,original,pattern_id,pattern_name,reframe});
+        if(error)throw error;
+      }else if(uid){
         const table=database().from('align_entries');
         const query=current?table.update(fields).eq('user_id',uid).eq('id',entryId).eq('kind','Draft'):
           table.insert({...fields,id:entryId,user_id:uid});
@@ -512,15 +530,26 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
         offset+=data.length;
       }
     }
+    let missing=false;
+    async function optionalTable(table:string){
+      try{return await read(table)}
+      catch(e:any){
+        if(!['PGRST205','42P01'].includes(e.code))throw e;
+        missing=true;
+        return [];
+      }
+    }
     const [old,fresh,attempts]=await Promise.all([
       read('align_thoughts','id,original,pattern_name,reframe,created_at'),
-      read('align_entries'),read('align_practice_sessions')
+      optionalTable('align_entries'),optionalTable('align_practice_sessions')
     ]);
+    setLegacy(missing);
     setEntries([...fresh,...old.map(e=>({...e,id:String(e.id),kind:'Reframe'}))]
       .sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)));
     setSessions(attempts);
   }
   function actions(e:Entry){
+    if(legacy)return null;
     if(e.kind==='Draft') return <button onClick={()=>start(e)}>Continue writing</button>;
     const modes=e.kind==='Reframe'?[0,1]:(groups.get(keyOf(e.pattern_name))?.length??0)>1?[2,3]:[2];
     return modes.map(i=><button key={i} onClick={()=>review(e,i)}>{exercises[i]}</button>);
@@ -599,6 +628,7 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
         .thought-pair .balanced dt{color:#285744}
       `}</style>
       {['distortion','notes','reframe'].includes(screen)&&<><header><strong style={{font:'26px Georgia'}}>Align</strong><small>{['distortion','notes','reframe'].indexOf(screen)+2} / 4</small></header><div className="steps" aria-hidden="true">{['capture','distortion','notes','reframe'].map((s,i,list)=><span key={s} className={i<=list.indexOf(screen)?'filled':''}/>)}</div></>}
+      {legacy&&<p role="status">Notebook upgrade pending. You can read and save reframes. Drafts, notes, Noticing and practice will be available after the upgrade.</p>}
       {error && <p role="alert">Couldn’t sync your data. Please try again.</p>}
       {busy && <p role="status">Syncing…</p>}
       <fieldset disabled={busy}>
@@ -611,13 +641,13 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
         <small>Good {period}{name?', '+name:''}.</small>
         <h1>What stayed with you today?</h1>
         <button className="portal" onClick={()=>start()}><b>◐</b><span>Add a thought<small>Find a more balanced perspective.</small></span>→</button>
-        <button className="portal clay" onClick={()=>start(undefined,true)}><b>◎</b><span>Noticing<small>Notice something about yourself.</small></span>→</button>
+        <button className="portal clay" disabled={legacy} onClick={()=>start(undefined,true)}><b>◎</b><span>Noticing<small>Notice something about yourself.</small></span>→</button>
       </section>}
       {screen==='capture'&&<>
         <h1>{observing?'What did you notice about yourself?':'What went through your mind?'}</h1>
         <textarea autoFocus aria-label="Entry" placeholder={observing?'I noticed…':'I thought…'} value={thought} onChange={e=>setThought(e.target.value)}/>
         <button className="primary" disabled={!thought.trim()} onClick={()=>observing?setScreen('notice'):handleThoughtSubmit(thought.trim())}>Continue</button>
-        <button disabled={!thought.trim()} onClick={()=>save('Draft')}>Save for later</button>
+        <button disabled={legacy||!thought.trim()} onClick={()=>save('Draft')}>Save for later</button>
       </>}
       {screen==='notice'&&<>
         <h1>What did you notice?</h1><blockquote>{thought}</blockquote>
@@ -630,7 +660,7 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
           <button key={c} aria-pressed={familiar===c} onClick={()=>setFamiliar(familiar===c?'':c)}>{c}</button>)}</div>
         <button className="primary" onClick={()=>save('Notice')}>Save noticing</button>
       </>}
-      {screen==='distortion' && <><Identify value={thought} done={p=>{setDistortion(p);setScreen(p.name==='No clear pattern'?'reframe':'notes')}}/></>}
+      {screen==='distortion' && <><Identify value={thought} done={p=>{setDistortion(p);setScreen(legacy||p.name==='No clear pattern'?'reframe':'notes')}}/></>}
       {screen==='notes'&&distortion&&<>
         <h1>What made you choose this?</h1><blockquote>{thought}</blockquote>
         {distortion.name.split(' · ').map(p=><label key={p}><Explanation pattern={p}/>Why does this fit? · Optional<textarea placeholder="I chose this because…" value={notes[p]||''} onChange={e=>annotate({...notes,[p]:e.target.value})}/></label>)}
@@ -653,7 +683,7 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
       </>}
       {screen==='practice'&&<>
         <h1>Practice</h1>
-        <button className="stack" disabled={!thoughts.length} onClick={beginDeck}>
+        <button className="stack" disabled={legacy||!thoughts.length} onClick={beginDeck}>
           <small>From your notebook</small><h2>Spot the pattern</h2>
           {thoughts.length?'Choose one of four patterns, then try a new reframe.':'Save a reframed thought to unlock your cards.'}
           {!!thoughts.length&&<strong>Start practice →</strong>}
@@ -661,12 +691,12 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
 
       </>}
       {screen==='profile'&&<>
-        <h1>{avatar} {name||'Me'}</h1>
-        <article><strong>Choose your avatar</strong>
-          <div className="avatars">{avatars.map(a=><button key={a} aria-pressed={a===avatar} onClick={()=>run(async()=>{
+        <h1 className="identity"><Companion name={avatar}/> {name||'Me'}</h1>
+        <article><strong>Choose your companion</strong>
+          <div className="avatars">{avatars.map(a=><button key={a} aria-label={a} title={a} aria-pressed={a===avatar} onClick={()=>run(async()=>{
             if(uid){const {error}=await database().auth.updateUser({data:{align_avatar:a}});if(error)throw error}
             setAvatar(a)
-          })}>{a}</button>)}</div>
+          })}><Companion name={a}/></button>)}</div>
         </article>
         <article><small>Account</small>
           <p>{email||(demo?'alex@example.com · Demo':'Guest')}</p>
@@ -681,7 +711,7 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
             demo?<><small>Sample profile · Changes last until reload.</small><button onClick={()=>setSample('out')}>Log out</button>
             <details><summary>Delete sample profile</summary><p>Clear this preview’s entries and name? This only affects the demo.</p>
               <button onClick={()=>{setName('');setAvatar(avatars[0]);setEntries([]);setSessions([]);setSample('deleted')}}>Confirm sample deletion</button></details></>:<button onClick={login}>Log in</button>}
-          {uid&&<details><summary style={{color:'#943e2b'}}>Delete my account</summary>
+          {uid&&!legacy&&<details><summary style={{color:'#943e2b'}}>Delete my account</summary>
             <p>Permanently delete your Align login, profile, notebook and practice history for {email}. This cannot be undone.</p>
             <form onSubmit={e=>{e.preventDefault();if(new FormData(e.currentTarget).get('confirm')!=='DELETE')return;
               run(async()=>{const {error}=await database().rpc('delete_my_align_account');if(error)throw error;
@@ -727,7 +757,7 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
         <footer role="navigation" aria-label="Main">{(['landing','notebook','practice','patterns','profile'] as AppScreen[]).map((page,i)=>
           <button key={page} aria-current={(screen==='detail'?'notebook':screen)===page?'page':undefined}
             onClick={()=>setScreen(page)}>
-              {i===4?<span className="miniAvatar" aria-hidden="true">{avatar}</span>:
+              {i===4?<Companion name={avatar}/>:
                 <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={tabPaths[i]}/></svg>}
               {['Home','Notebook','Practice','Learn','Me'][i]}</button>)}</footer>}
       {screen==='patterns'&&<>
