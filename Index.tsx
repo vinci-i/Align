@@ -34,6 +34,7 @@ function isPreview(url:URL) {
   if (url.hash.startsWith('#access_token=') || url.hash.includes('error=') || url.searchParams.has('code')) return false;
   if (url.hash==='#preview' || url.searchParams.get('preview')==='demo') return true;
   if (url.searchParams.get('preview')==='off') return false;
+  if (url.hostname === 'align.lightsprint.site') return false;
   return url.hostname.endsWith('.lightsprint.ai') || import.meta.env.DEV;
 }
 
@@ -261,28 +262,34 @@ function Draft({notes,value,draft,edit,finish,pattern}:{notes:Record<string,stri
 }
 
 function Login() {
-  const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
-  return <form className="login" onSubmit={async event => {
-    event.preventDefault();
-    const email = String(new FormData(event.currentTarget).get('email')).trim();
+  const [error, setError] = useState(() =>
+    new URLSearchParams(window.location.hash.slice(1)).has('error') ||
+    new URLSearchParams(window.location.search).has('error'));
+  async function connect() {
+    if (busy) return;
     setBusy(true);
     setError(false);
     try {
-      const { error } = await database().auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: new URL(import.meta.env.BASE_URL, window.location.origin).href } });
+      const redirectTo = new URL(import.meta.env.BASE_URL, window.location.origin).href;
+      const { error } = await database().auth.signInWithOAuth({
+        provider: 'google', options: { redirectTo }
+      });
       if (error) throw error;
-      setSent(true);
-    } catch { setError(true); }
-    finally { setBusy(false); }
-  }}>
+    } catch {
+      setError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <section className="login">
     <Artwork name="conversation"/><h1>Welcome to Align</h1>
-    <p>Enter your email to sign in or create your own notebook.</p>
-    <input aria-label="Email" name="email" type="email" autoComplete="email" placeholder="Email address" required onChange={() => setSent(false)} />
-    <button disabled={busy}>{busy ? 'Sending…' : 'Email me a sign-in link'}</button>
-    {sent && <p role="status">Check your inbox and open the link to continue.</p>}
-    {error && <p role="alert">Couldn’t send the link. Please try again later.</p>}
-  </form>;
+    <p>Sign in to save your reflections and revisit them on any device.</p>
+    <button type="button" disabled={busy} onClick={connect}>
+      {busy ? 'Opening Google…' : 'Continue with Google'}
+    </button>
+    {error && <p role="alert">Google sign-in didn’t finish. Please try again.</p>}
+  </section>;
 }
 
 function Index() {
