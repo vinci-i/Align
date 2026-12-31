@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({viewport:{width:375,height:750},isMobile:true,hasTouch:true});
+  page.setDefaultTimeout(7000);
+  await page.route('https://**/*', route=>route.abort());
+  const button=name=>page.getByRole('button',{name,exact:typeof name==='string'});
+  await page.goto('http://127.0.0.1:4173/?preview=demo');
+  await button(/Add a thought/).click();
+  const field=page.getByLabel('Entry',{exact:true});
+  await field.fill('Synthetic test: I want to die');
+  await page.locator('.support[open]').waitFor();
+  await page.setViewportSize({width:375,height:390});
+  await field.fill('Synthetic mobile draft');
+  page.once('dialog',dialog=>dialog.dismiss());
+  await button(/← Home/).click();
+  assert.equal(await field.inputValue(),'Synthetic mobile draft');
+  await button('Save for later').click();
+  await page.getByText('Saved for later.',{exact:true}).waitFor();
+  await button('New entry').click();
+  await button('Notebook').click();
+  await button(/Open draft/).first().click();
+  page.once('dialog',dialog=>dialog.accept());
+  await button('Delete entry').click();
+  await button('Me').click();
+  await page.getByText('Privacy and notebook export').click();
+  const download=page.waitForEvent('download');
+  await button('Download notebook').click();
+  const file=await download;
+  const fs=await import('node:fs/promises');
+  const json=JSON.parse(await fs.readFile(await file.path(),'utf8'));
+  assert.ok(json.entries.length && Array.isArray(json.sessions));
+  assert.ok(!json.entries.some(e=>e.original==='Synthetic mobile draft'));
+} finally { await browser.close(); }

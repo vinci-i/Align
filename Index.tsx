@@ -208,6 +208,7 @@ function Identify({value,done}:{value:string,done:(p:Distortion)=>void}) {
     <blockquote>{value}</blockquote><p>Choose any that fit.</p>
     <fieldset disabled={busy}><PatternGrid selected={chosen} pick={j=>choose(chosen.includes(j)?chosen.filter(k=>k!==j):[...chosen,j])}/></fieldset>
     {chosen.length>0&&<button className="primary" onClick={complete}>Continue with my choices</button>}
+      <small>Suggestions use on-device AI when available or built-in prompts.</small>
       <button className={chosen.length?"":"primary"} disabled={busy} onClick={compare}>{busy?'Looking for possibilities…':chosen.length?'Suggest other patterns':'I’m unsure. Show possibilities'}</button>
     <dialog ref={sheet} aria-label="Explore my choices" onCancel={()=>setIdeas(null)}>
     {ideas!==null && <section aria-live="polite">
@@ -253,11 +254,24 @@ function Draft({notes,value,draft,edit,finish,pattern}:{notes:Record<string,stri
     <section className="hints" aria-live="polite">{hints.map((h,j)=><article key={j}><small>Hint {j+1} of 2</small><p>{h.text}</p></article>)}</section>
     <textarea aria-label="Another perspective" placeholder="A fairer way to put it might be…" value={draft} onChange={e=>edit(e.target.value)}/>
     {hints.length<2 ? <>
+      <small>Suggestions use on-device AI when available or built-in prompts.</small>
       <button disabled={!ready||busy} onClick={hint}>{busy?'Thinking…':hints.length?'One more hint':attempt?'Give me a hint':'I’m stuck. Help me get started'}</button>
       {!ready && <small>{hints.length?'Try a few words of your own before the next hint.':'Two optional hints are available.'}</small>}
     </>:<p>Both hints are here to revisit. Keep editing until it sounds like you.</p>}
     <button className="primary" disabled={!attempt||busy} onClick={finish}>Review my words</button>
   </>;
+}
+
+function Support({urgent=false}:{urgent?:boolean}){
+  return <details className="support" open={urgent||undefined} key={String(urgent)}>
+    <summary>{urgent?'Let’s pause. Are you safe right now?':'Need support right now?'}</summary>
+    <div role={urgent?'alert':undefined}>
+      <p>You can leave this exercise here. If you might act on thoughts of harming yourself or someone else, call local emergency services now or go to the nearest emergency department.</p>
+      <p>Move away from anything you could use to hurt yourself. Ask someone you trust to stay with you. You could say “I’m having a hard time and I need some company.”</p>
+      <p>Align isn’t monitored and cannot call for help.</p>
+      <a href="https://findahelpline.com/" target="_blank" rel="noopener noreferrer">Find a helpline in your country ↗</a>
+    </div>
+  </details>
 }
 
 function Login() {
@@ -280,7 +294,7 @@ function Login() {
     <p>Enter your email to sign in or create your own notebook.</p>
     <input aria-label="Email" name="email" type="email" autoComplete="email" placeholder="Email address" required onChange={() => setSent(false)} />
     <button disabled={busy}>{busy ? 'Sending…' : 'Email me a sign-in link'}</button>
-    {sent && <p role="status">Check your inbox and open the link to continue.</p>}
+    {sent && <p role="status">Check your inbox and junk folder. Use the newest link. If it doesn’t arrive, check your address and try again later.</p>}
     {error && <p role="alert">Couldn’t send the link. Please try again later.</p>}
   </form>;
 }
@@ -483,6 +497,56 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
     }))].filter(row=>row.text);
   }
   const labelOf=(e:Entry)=>e.kind==='Notice'?'Noticing':e.kind;
+  const [urgent,setUrgent]=useState(false);
+  useEffect(()=>{
+    if(urgent)document.querySelector('.support')?.scrollIntoView({block:'start'});
+  },[urgent]);
+  const editing=['capture','notice','sitting','distortion','notes','reframe','anchor','review'].includes(screen);
+  useEffect(()=>{
+    if(!editing){setUrgent(false);return}
+    const warn=(event:BeforeUnloadEvent)=>{
+      if((screen!=='review'&&thought.trim())||Array.from(document.querySelectorAll('textarea')).some(t=>t.value.trim())){
+        event.preventDefault();
+        event.returnValue=true;
+      }
+    };
+    const reveal=()=>{
+      const field=document.activeElement;
+      if(field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement)
+        field.scrollIntoView({block:'nearest'});
+    };
+    window.visualViewport?.addEventListener('resize',reveal);
+    window.addEventListener('beforeunload',warn);
+    return ()=>{
+      window.visualViewport?.removeEventListener('resize',reveal);
+      window.removeEventListener('beforeunload',warn);
+    };
+  },[editing,thought,screen]);
+  function removeEntry(item:Entry){
+    if(!window.confirm('Permanently delete this entry and its practice history? This cannot be undone.'))return;
+    run(async()=>{
+      if(uid){
+        const {data,error}=await database().rpc('delete_align_entry',{target_id:item.id});
+        if(error||data!==true)throw Error('Deletion unavailable');
+      }
+      setEntries(rows=>rows.filter(row=>row.id!==item.id));
+      setSessions(rows=>rows.filter(row=>row.entry_id!==item.id));
+      setDeck([]);resetFlow();annotate({});setUnder('');setTag('');setFamiliar('');
+      setScreen('notebook');
+    });
+  }
+  function downloadNotebook(){
+    run(async()=>{
+      const snapshot=uid?await loadJournal():{entries,sessions};
+      if(uid&&(await database().auth.getSession()).data.session?.user.id!==uid)throw Error('Session changed');
+      const json=JSON.stringify({exportedAt:new Date().toISOString(),...snapshot},null,2);
+      const url=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+      const link=document.createElement('a');
+      link.href=url;link.download='Align-notebook.json';
+      document.body.append(link);link.click();link.remove();
+      window.setTimeout(()=>URL.revokeObjectURL(url),60000);
+    });
+  }
   function beginDeck(){
     const cards=shuffled(thoughts);setDeck(cards);review(cards[0],4);
   }
@@ -565,9 +629,11 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
       optionalTable('align_entries'),optionalTable('align_practice_sessions')
     ]);
     setLegacy(missing);
-    setEntries([...fresh,...old.map(e=>({...e,id:String(e.id),kind:'Reframe'}))]
-      .sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)));
+    const allEntries=[...fresh,...old.map(e=>({...e,id:String(e.id),kind:'Reframe'}))]
+      .sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
+    setEntries(allEntries);
     setSessions(attempts);
+    return {entries:allEntries,sessions:attempts};
   }
   function actions(e:Entry){
     if(legacy)return null;
@@ -629,8 +695,16 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
       {legacy&&<p role="status">Notebook upgrade pending. You can read and save reframes. Drafts, notes, Noticing and practice will be available after the upgrade.</p>}
       {error && <p role="alert">Couldn’t sync your data. Please try again.</p>}
       {busy && <p role="status">Syncing…</p>}
-      <fieldset className="screen" disabled={busy}>
-      {screen !== 'landing' && screen !== 'splash' && screen !== 'name-onboarding' && screen !== 'onboarding' && screen !== 'profile' && screen !== 'notebook' && screen!=='practice' && screen!=='detail' && screen!=='patterns' && screen!=='pattern-detail' && screen!=='review' && <button className="link" onClick={handleDone}>← Home</button>}
+      <fieldset className="screen" disabled={busy} onInput={event=>{
+        const field=event.target;
+        if(editing && (field instanceof HTMLTextAreaElement||field instanceof HTMLInputElement)
+          && /\b(suicid\w*|kill myself|hurt myself|end my life|want to die|self[ -]?harm|can['’]?t go on|not safe|kill someone)\b|想死|自杀|自残/i.test(field.value)){
+          setUrgent(true);
+        }
+      }}>
+      {editing&&<Support urgent={urgent}/>}
+      {screen==='landing'&&<Support/>}
+      {screen !== 'landing' && screen !== 'splash' && screen !== 'name-onboarding' && screen !== 'onboarding' && screen !== 'profile' && screen !== 'notebook' && screen!=='practice' && screen!=='detail' && screen!=='patterns' && screen!=='pattern-detail' && screen!=='review' && <button className="link" onClick={()=>{if(!editing||!thought.trim()||window.confirm("Leave and discard unsaved writing?"))handleDone()}}>← Home</button>}
       {screen === 'splash' && <><Artwork name="pause"/><h1>Take a moment.</h1><button className="primary" onClick={handleSplashContinue}>Open my notebook</button></>}
       {screen === 'name-onboarding' && <form onSubmit={e=>{e.preventDefault(); if(name.trim()) handleNameComplete(name.trim())}}>
         <h1>What should we call you?</h1><input required maxLength={120} aria-label="First name" value={name} onChange={e=>setName(e.target.value)}/><button disabled={!name.trim()}>Continue</button></form>}
@@ -716,6 +790,12 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
 
       </>}
       {screen==='profile'&&<>
+        <details><summary>Privacy and notebook export</summary>
+          <p>{uid?'Saved reflections sync to your Supabase account.':'Entries stay in memory for this visit.'} Suggestions use your browser’s on-device model when available or built-in prompts. Align’s website doesn’t send your writing to an external AI service for suggestions.</p>
+          <p>If you connect a personal AI agent, notebook text it retrieves goes to that agent and its provider. Check their privacy settings before connecting.</p>
+          <p>The download includes entries, drafts and practice history in readable JSON. Keep the unencrypted file somewhere private.</p>
+          <button onClick={downloadNotebook}>Download notebook</button>
+        </details>
         <h1 className="identity"><span className="avatarEditor"><Companion name={avatar}/>
           <button className="editAvatar" aria-label="Edit avatar" title="Edit avatar" aria-haspopup="dialog" aria-controls="avatar-chooser"
             onClick={()=>{setError(false);avatarChooser.current?.showModal()}}>
@@ -756,6 +836,7 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
         </article>
       </>}
       {screen==='detail'&&current&&<>
+        {!legacy&&<button className="link" onClick={()=>removeEntry(current)}>Delete entry</button>}
         <button className="link" onClick={()=>setScreen('notebook')}>← Notebook</button>
         <article className="sheet entry">
           <EntryHeader entry={current} label={labelOf(current)}/>
@@ -783,7 +864,7 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
         {deck.length&&mode===4?<button className="primary" onClick={advance}>{deck.length>1?'Next card →':'Finish practice'}</button>:null}
       </>}
       {screen==='review'&&current&&<div className="reviewFlow">
-        <button className="link" onClick={()=>setScreen(mode===4?'practice':'detail')}>{mode===4?'← Back to practice':'← Back to entry'}</button>
+        <button className="link" onClick={()=>{if(!Array.from(document.querySelectorAll('textarea')).some(t=>t.value.trim())||window.confirm('Discard this practice response?'))setScreen(mode===4?'practice':'detail')}}>{mode===4?'← Back to practice':'← Back to entry'}</button>
         {mode===4&&<small>Card {thoughts.length-deck.length+1} of {thoughts.length}</small>}
         <Revision key={current.id} previous={identified} item={current} mode={mode} save={record}/>
       </div>}
