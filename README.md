@@ -11,3 +11,11 @@ Follow the [email sign-in setup](docs/email-sign-in.md) to configure Supabase em
 Use the local MCP server to guide Align activities and save approved reflections from your personal agent.
 See [MCP setup and privacy](docs/mcp.md) for email sign-in, client configuration, available tools, and disconnection.
 Notebook text retrieved through MCP reaches your connected AI provider.
+
+## Release checks
+
+The initial migration alone does not create the notebook. Check for journal.sql tables and the notes JSONB column before applying the per-entry deletion migration. Never rerun initial schema scripts against the live project. Confirm the website and email redirects in docs/email-sign-in.md before inviting users.
+
+For a synthetic mobile smoke test, install Playwright and Chromium, build with the root base path, run npm run preview, then node tests/mobile.mjs. The test uses sample data only. Also check a real phone keyboard and resume after backgrounding. Unload prompts cannot recover text after the OS terminates a tab. Use Save for later before leaving capture.
+
+Support prompts match a limited set of phrases locally. They do not assess risk or notify anyone. Keep manual access available even when no phrase matches.
