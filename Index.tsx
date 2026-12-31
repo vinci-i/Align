@@ -68,7 +68,7 @@ function sampleEntries():Entry[] {
   return [
     {kind:'Reframe',id:'sample-1',original:'I’m lazy.',pattern_name:'Labelling',notes:{Labelling:'I put off one difficult task and used it to describe my whole character.'},reframe:'I found it hard to start today. I can take one small step and write the first sentence.',created_at:new Date().toISOString()},
     ...['I started explaining myself when a friend asked about my plans.','I felt defensive when someone asked why I picked this route.'].map((original,i)=>({
-      kind:'Notice' as const,id:'notice-'+i,original,pattern_name:'I hear questions as criticism',reframe:'',created_at:new Date(Date.now()-(i+2)*86400000).toISOString()
+      kind:'Notice' as const,id:'notice-'+i,original,pattern_name:'',reframe:'',created_at:new Date(Date.now()-(i+2)*86400000).toISOString()
     })),
     {kind:'Reframe',id:'sample-2',original:'My friend hasn’t replied. They must be upset with me.',pattern_name:'Jumping to conclusions',reframe:'I don’t know why they haven’t replied yet. I can give them time.',created_at:new Date(Date.now()-259200000).toISOString()}
   ];
@@ -318,6 +318,11 @@ function shuffled<T,>(list:T[]){
   }
   return copy;
 }
+const noticePaths=[
+  {label:'I noticed this again',prompt:'What happened this time?'},
+  {label:'I understand it differently now',prompt:'What are you beginning to see differently?'},
+  {label:'Something has shifted',prompt:'What’s different for you now?'}
+];
 function Revision({item,mode,save,previous}:{item:Entry;mode:number;save:(session:Session)=>void;previous:string[]}){
   const [id]=useState(()=>crypto.randomUUID());
   const [answer,write]=useState('');
@@ -329,6 +334,15 @@ function Revision({item,mode,save,previous}:{item:Entry;mode:number;save:(sessio
     const known=pool.find(p=>previous.includes(p));
     return quiz?shuffled([...new Set([known||pool[0],...pool])].slice(0,4)):pool.filter(p=>!previous.includes(p));
   });
+  const revisit=noticePaths[mode-5];
+  if(revisit)return <article className="sheet">
+    <small>{dateOf(item)}</small><blockquote>{item.original}</blockquote>
+    <h1>{revisit.prompt}</h1>
+    <textarea autoFocus aria-label={revisit.prompt} value={answer} onChange={e=>write(e.target.value)}/>
+    <button className="primary" disabled={!answer.trim()} onClick={()=>save({
+      id,entry_id:item.id,exercise:exercises[2],answer:revisit.label,followup:answer.trim(),created_at:new Date().toISOString()
+    })}>Save to entry</button>
+  </article>;
   const choices=mode===2?['Yes, in a similar situation','Yes, in a different situation','I noticed it and responded differently','I haven’t noticed it recently','I’m not sure']:options;
   const prompt=mode===0?'How could you reframe this thought now?':mode===3?'What’s the first sign you notice when this happens?':quiz?(step?'What else can be true?':'What is the thinking pattern?'):exercises[mode];
   return <article className="sheet">
@@ -348,6 +362,12 @@ function Revision({item,mode,save,previous}:{item:Entry;mode:number;save:(sessio
       onClick={()=>save({id,entry_id:item.id,exercise:exercises[mode],answer:answer.trim(),followup:extra.trim(),created_at:new Date().toISOString()})}>{quiz?'Save & compare':'Save to entry'}</button>}
   </article>
 }
+function NoticeNotes({entry}:{entry:Entry}){
+  return <>
+    {entry.underneath&&<div><small>What might be underneath</small><p>{entry.underneath}</p></div>}
+    {entry.notes?.feeling&&<div><small>How it felt to notice</small><p>{entry.notes.feeling}</p></div>}
+  </>;
+}
 function EntryHeader({entry,label}:{entry:Entry;label:string}) {
   const Icon=entry.kind==='Reframe'?Layers:entry.kind==='Draft'?Pencil:EyeClosed;
   return <header>
@@ -357,7 +377,7 @@ function EntryHeader({entry,label}:{entry:Entry;label:string}) {
 }
 
 type AppScreen = 
-  | 'splash' | 'notes' | 'notice' | 'practice' | 'detail' | 'review'
+  | 'splash' | 'notes' | 'notice' | 'sitting' | 'practice' | 'detail' | 'review'
   | 'name-onboarding'
   | 'onboarding'
   | 'landing'
@@ -487,7 +507,7 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
       const fields={
         kind,original:thought.trim(),
         pattern_name:kind==='Notice'?groups.get(keyOf(tag))?.[0].pattern_name??tag.trim():kind==='Reframe'?distortion!.name:'',
-        pattern_id:kind==='Reframe'?distortion!.id:observing?'observation':'thought',notes,
+        pattern_id:kind==='Reframe'?distortion!.id:observing?'observation':'thought',notes:kind==='Notice'?(notes.feeling?.trim()?{feeling:notes.feeling.trim()}:{}):notes,
         reframe:kind==='Reframe'?selectedReframe.trim():'',
         underneath:kind==='Notice'?under.trim():'',
         familiarity:kind==='Notice'?familiar:''
@@ -552,6 +572,8 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
   function actions(e:Entry){
     if(legacy)return null;
     if(e.kind==='Draft') return <button onClick={()=>start(e)}>Continue writing</button>;
+    if(e.kind==='Notice')return noticePaths.map(({label},i)=>
+      <button key={label} onClick={()=>review(e,i+5)}>{label}</button>);
     const modes=e.kind==='Reframe'?[0,1]:(groups.get(keyOf(e.pattern_name))?.length??0)>1?[2,3]:[2];
     return modes.map(i=><button key={i} onClick={()=>review(e,i)}>{exercises[i]}</button>);
   }
@@ -561,6 +583,7 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
       <EntryHeader entry={e} label={labelOf(e)}/>
       <p className="original">{e.original}</p>
       {latest?<div className='balancedBox compact'><small>More balanced thought · {dateOf(latest)}</small>{latest.text}</div>:<small>{e.pattern_name}</small>}
+      {e.kind==='Notice'&&<NoticeNotes entry={e}/>}
       {screen==='practice'?actions(e):<button onClick={()=>{setDeck([]);setEntryId(e.id);setScreen('detail')}}>{e.kind==='Draft'?'Open draft':'Revisit'} →</button>}
     </article>
   }
@@ -601,7 +624,7 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
   if(demo&&sample!=='active')return <section><h1>{sample==='deleted'?'Sample profile deleted':'Logged out'}</h1>
     <p>Preview only. No real account was changed.</p><button onClick={()=>{if(sample==='deleted'){setName('Alex');setEntries(sampleEntries());setSessions([])}setSample('active');handleDone()}}>{sample==='deleted'?'Restore sample profile':'Log in as Alex'}</button></section>;
   return (
-    <main data-screen={screen} data-observing={observing && screen==='capture' || screen==='notice'}>
+    <main data-screen={screen} data-observing={observing && screen==='capture' || screen==='notice' || screen==='sitting'}>
       {['distortion','notes','reframe'].includes(screen)&&<><header><Wordmark/><small>{['distortion','notes','reframe'].indexOf(screen)+2} / 4</small></header><div className="steps" aria-hidden="true">{['capture','distortion','notes','reframe'].map((s,i,list)=><span key={s} className={i<=list.indexOf(screen)?'filled':''}/>)}</div></>}
       {legacy&&<p role="status">Notebook upgrade pending. You can read and save reframes. Drafts, notes, Noticing and practice will be available after the upgrade.</p>}
       {error && <p role="alert">Couldn’t sync your data. Please try again.</p>}
@@ -620,21 +643,43 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
         <button className="portal noticing" disabled={legacy} onClick={()=>start(undefined,true)}><Artwork name="mirror"/><span>Noticing<small>Notice something about yourself.</small></span><ChevronRight aria-hidden="true" size={22}/></button>
       </section>}
       {screen==='capture'&&<>
-        <Heading art={observing?'mirror':'thread'}>{observing?'What did you notice about yourself?':'What went through your mind?'}</Heading>
+        <Heading art={observing?'mirror':'thread'}>{observing?'What have you noticed about yourself?':'What went through your mind?'}</Heading>
+        {observing&&<p>It could be something you felt, something you did, or something you’re beginning to understand about yourself.</p>}
         <textarea autoFocus aria-label="Entry" placeholder={observing?'I noticed…':'I thought…'} value={thought} onChange={e=>setThought(e.target.value)}/>
         <button className="primary" disabled={!thought.trim()} onClick={()=>observing?setScreen('notice'):handleThoughtSubmit(thought.trim())}>Continue</button>
+        {observing&&<button disabled={!thought.trim()} onClick={()=>save('Notice')}>{under.trim()||tag.trim()||familiar||notes.feeling?.trim()?'Save with my reflections':'Save as it is'}</button>}
         <button disabled={legacy||!thought.trim()} onClick={()=>save('Draft')}>Save for later</button>
       </>}
       {screen==='notice'&&<>
-        <Heading art="mirror">What did you notice?</Heading><blockquote>{thought}</blockquote>
+        <Heading art="mirror">What might be underneath that?</Heading><blockquote>{thought}</blockquote>
         <button className="link" onClick={()=>setScreen('capture')}>Edit entry</button>
-        <label>What might be underneath that? · Optional<textarea value={under} onChange={e=>setUnder(e.target.value)}/></label>
+        <p>Take a moment to be curious about yourself. You don’t have to figure it all out.</p>
+        <details><summary style={{cursor:'pointer'}}>Help me explore this</summary>
+          <ul>
+            <li>What happened just before this?</li>
+            <li>What did you assume it meant about you?</li>
+            <li>What did you feel in your body?</li>
+            <li>What might you have needed in that moment?</li>
+            <li>Does this feel familiar?</li>
+          </ul>
         <label>Give this pattern a name · Optional<input maxLength={160} placeholder="In your own words" value={tag} onChange={e=>setTag(e.target.value)}/></label>
         <div className="chips">{personal.filter(([e])=>keyOf(e.pattern_name).includes(keyOf(tag))).slice(0,5).map(([e])=>
           <button key={e.id} aria-pressed={keyOf(tag)===keyOf(e.pattern_name)} onClick={()=>setTag(e.pattern_name)}>{e.pattern_name}</button>)}</div>
         <p>Have you noticed this before?</p><div className="chips">{['Something new','A familiar pattern'].map(c=>
           <button key={c} aria-pressed={familiar===c} onClick={()=>setFamiliar(familiar===c?'':c)}>{c}</button>)}</div>
-        <button className="primary" onClick={()=>save('Notice')}>Save noticing</button>
+        </details>
+        <label>What comes to mind? · Optional<textarea value={under} onChange={e=>setUnder(e.target.value)}/></label>
+        <button className="primary" onClick={()=>setScreen('sitting')}>Continue</button>
+        {!under.trim()&&!tag.trim()&&!familiar&&<button onClick={()=>setScreen('sitting')}>Skip</button>}
+      </>}
+      {screen==='sitting'&&<>
+        <Heading art="pause">What’s it like to notice this?</Heading>
+        <blockquote>{thought}</blockquote>
+        <button className="link" onClick={()=>setScreen('notice')}>← Back</button>
+        <p>As you sit with this awareness, what comes up for you? If you feel something in your body, where do you notice it?</p>
+        <label>How it feels · Optional<textarea value={notes.feeling??''} onChange={e=>annotate({feeling:e.target.value})}/></label>
+        <button className="primary" onClick={()=>save('Notice')}>I’ve noticed it. Save it to my notebook</button>
+        <p>You don’t have to change anything today.</p>
       </>}
       {screen==='distortion' && <><Identify value={thought} done={p=>{setDistortion(p);setScreen(legacy||p.name==='No clear pattern'?'reframe':'notes')}}/></>}
       {screen==='notes'&&distortion&&<>
@@ -727,11 +772,11 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
               {!isPractice(s)&&s.followup&&<p>My note · {s.followup}</p>}
             </div>)}
           </>:<>
-            {current.underneath&&<p>{current.underneath}</p>}
+            <NoticeNotes entry={current}/>
             {current.familiarity&&<small>{current.familiarity}</small>}
             {current.pattern_name&&<h3>{current.pattern_name}</h3>}
             {historyRows.map(s=><section className="timeline" key={s.id}><small>{dateOf(s)}</small>
-              <strong>{s.exercise}</strong><p>{s.answer}</p>{s.followup&&<p>{s.followup}</p>}</section>)}
+              {noticePaths.some(p=>p.label===s.answer)?<strong>{s.answer}</strong>:<><strong>{s.exercise}</strong><p>{s.answer}</p></>}{s.followup&&<p>{s.followup}</p>}</section>)}
           </>}
           {!(deck.length&&mode===4)&&actions(current)}
         </article>
