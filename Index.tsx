@@ -68,7 +68,7 @@ function sampleEntries():Entry[] {
   return [
     {kind:'Reframe',id:'sample-1',original:'I’m lazy.',pattern_name:'Labelling',notes:{Labelling:'I put off one difficult task and used it to describe my whole character.'},reframe:'I found it hard to start today. I can take one small step and write the first sentence.',created_at:new Date().toISOString()},
     ...['I started explaining myself when a friend asked about my plans.','I felt defensive when someone asked why I picked this route.'].map((original,i)=>({
-      kind:'Notice' as const,id:'notice-'+i,original,pattern_name:'I hear questions as criticism',reframe:'',created_at:new Date(Date.now()-(i+2)*86400000).toISOString()
+      kind:'Notice' as const,id:'notice-'+i,original,pattern_name:'',reframe:'',created_at:new Date(Date.now()-(i+2)*86400000).toISOString()
     })),
     {kind:'Reframe',id:'sample-2',original:'My friend hasn’t replied. They must be upset with me.',pattern_name:'Jumping to conclusions',reframe:'I don’t know why they haven’t replied yet. I can give them time.',created_at:new Date(Date.now()-259200000).toISOString()}
   ];
@@ -654,7 +654,6 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
         <Heading art="mirror">What might be underneath that?</Heading><blockquote>{thought}</blockquote>
         <button className="link" onClick={()=>setScreen('capture')}>Edit entry</button>
         <p>Take a moment to be curious about yourself. You don’t have to figure it all out.</p>
-        <label>What comes to mind? · Optional<textarea value={under} onChange={e=>setUnder(e.target.value)}/></label>
         <details><summary style={{cursor:'pointer'}}>Help me explore this</summary>
           <ul>
             <li>What happened just before this?</li>
@@ -669,6 +668,7 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
         <p>Have you noticed this before?</p><div className="chips">{['Something new','A familiar pattern'].map(c=>
           <button key={c} aria-pressed={familiar===c} onClick={()=>setFamiliar(familiar===c?'':c)}>{c}</button>)}</div>
         </details>
+        <label>What comes to mind? · Optional<textarea value={under} onChange={e=>setUnder(e.target.value)}/></label>
         <button className="primary" onClick={()=>setScreen('sitting')}>Continue</button>
         {!under.trim()&&!tag.trim()&&!familiar&&<button onClick={()=>setScreen('sitting')}>Skip</button>}
       </>}
@@ -678,7 +678,7 @@ const Practice = ({ uid, demo=false,email,login }: { email?:string;login?:()=>vo
         <button className="link" onClick={()=>setScreen('notice')}>← Back</button>
         <p>As you sit with this awareness, what comes up for you? If you feel something in your body, where do you notice it?</p>
         <label>How it feels · Optional<textarea value={notes.feeling??''} onChange={e=>annotate({feeling:e.target.value})}/></label>
-        <button className="primary" onClick={()=>save('Notice')}>I’ve noticed it</button>
+        <button className="primary" onClick={()=>save('Notice')}>I’ve noticed it. Save it to my notebook</button>
         <p>You don’t have to change anything today.</p>
       </>}
       {screen==='distortion' && <><Identify value={thought} done={p=>{setDistortion(p);setScreen(legacy||p.name==='No clear pattern'?'reframe':'notes')}}/></>}
